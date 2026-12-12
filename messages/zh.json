@@ -200,7 +200,12 @@
     "hostListings": "{count} 处住宿",
     "weather": "住宿地天气",
     "reserveRoom": "预订",
-    "pickDatesToReserve": "选择日期即可查看价格并预订。"
+    "pickDatesToReserve": "选择日期即可查看价格并预订。",
+    "allReviews": "查看全部 {count} 条评价",
+    "reviewPages": "评价分页",
+    "newerReviews": "较新的评价",
+    "olderReviews": "较早的评价",
+    "pageOf": "第 {page} 页，共 {pages} 页"
   },
   "SpotCategory": {
     "lake": "湖泊",
@@ -505,7 +510,8 @@
       "favoritesSubtitle": "你收藏的住宿。",
       "favoritesEmpty": "还没有收藏",
       "favoritesEmptyBody": "点击任意住宿上的爱心即可收藏到这里。",
-      "browseStays": "浏览住宿"
+      "browseStays": "浏览住宿",
+      "leaveReview": "写评价"
     },
     "owner": {
       "subtitle": "房源、入住和收入一目了然。",
@@ -998,6 +1004,204 @@
       "cancelledHeading": "有一笔预订被取消",
       "cancelledByGuest": "{guest} 取消了预订 {code}。房间已在您的日历中重新开放。",
       "cancelledByHost": "您取消了预订 {code}。客人将获得全额退款。"
-    }
+    },
+    "reviewRequest": {
+      "subject": "{stay}的入住体验如何？",
+      "heading": "您的入住体验如何？",
+      "intro": "希望您在{stay}度过了愉快的时光。简短的评价可以帮助其他旅行者做出选择，也能帮助房东改进。",
+      "note": "您可在 {date} 前写评价。",
+      "cta": "写评价"
+    },
+    "newReview": {
+      "subject": "{stay}收到一条新的 {rating} 星评价",
+      "heading": "您收到一条新评价",
+      "intro": "{guest} 评价了在{stay}的入住。",
+      "note": "简短友好的回复能让未来的客人感受到您的用心。",
+      "cta": "回复评价"
+    },
+    "reviewReply": {
+      "subject": "{stay}的房东回复了您的评价",
+      "heading": "{stay}回复了您的评价",
+      "intro": "再次感谢您分享入住体验。以下是房东的回复。",
+      "cta": "在 GERSTAY 查看"
+    },
+    "noShow": {
+      "subject": "{stay}的预订被标记为未入住",
+      "heading": "您的预订被标记为未入住",
+      "intro": "{stay}的房东报告您未按预订 {code} 到达。",
+      "note": "根据取消政策，未入住不予退款。如果您确实入住了，请回复此邮件，我们会进行核实。",
+      "cta": "查看预订"
+    },
+    "rating": "评分",
+    "review": "评价",
+    "yourReview": "您的评价",
+    "hostReply": "房东回复"
+  },
+  "Reviews": {
+    "starLabel": {
+      "1": "1 星 – 差",
+      "2": "2 星 – 一般",
+      "3": "3 星 – 好",
+      "4": "4 星 – 很好",
+      "5": "5 星 – 极好"
+    },
+    "overall": "总体评分",
+    "sub": {
+      "cleanliness": "卫生",
+      "location": "位置",
+      "value": "性价比",
+      "hospitality": "待客"
+    },
+    "body": "向其他旅行者分享您的入住体验（选填）",
+    "bodyHint": "您喜欢什么？哪里可以改进？请勿填写电话号码、邮箱或链接。",
+    "submit": "发布评价",
+    "deadline": "您可在 {date} 前评价此次入住。",
+    "publicNote": "评价将显示您的名字和姓氏首字母。发布后无法修改。",
+    "errors": {
+      "signIn": "请登录旅行者账户后评价。",
+      "rating": "请选择 1 至 5 星的总体评分。",
+      "notFound": "找不到该预订。",
+      "notEligible": "只有已完成的入住才能评价。",
+      "tooEarly": "入住结束后才能评价。",
+      "tooLate": "此次入住的评价期限已过。",
+      "alreadyReviewed": "您已评价过此次入住。",
+      "invalid": "请检查您的评分和文字。"
+    },
+    "you": "您",
+    "ratedOutOf": "评分 {rating}/5",
+    "pendingGuest": "您的评价正在由我们的团队审核，审核后公开。",
+    "pendingAdmin": "待审核 – 尚未公开。",
+    "hiddenBy": "已被管理员隐藏 – 不在房源页面显示。",
+    "reportedByHost": "房东举报",
+    "flaggedAuto": "系统自动标记",
+    "reasons": {
+      "offensive": "冒犯或辱骂",
+      "personal_info": "泄露个人信息",
+      "not_about_stay": "与入住无关",
+      "spam": "垃圾信息或广告",
+      "other": "其他",
+      "contact_info": "包含联系方式"
+    },
+    "noComment": "未填写文字评价。",
+    "yourReply": "您的回复",
+    "hostReply": "房东回复",
+    "replyLabel": "公开回复",
+    "replyHint": "回复将显示在房源页面的评价下方。请感谢客人并保持礼貌。",
+    "publishReply": "发布回复",
+    "removeReply": "删除回复",
+    "cancel": "取消",
+    "reportTitle": "为什么需要我们的团队查看这条评价？",
+    "reportHint": "在管理员处理之前，评价会继续显示。评价不会仅因为是差评而被删除。",
+    "reportNote": "给管理员的说明",
+    "sendReport": "提交举报",
+    "editReply": "编辑回复",
+    "reply": "回复",
+    "report": "举报",
+    "hostErrors": {
+      "notFound": "该评价已不存在。",
+      "notPublished": "该评价目前未公开。",
+      "invalid": "请检查填写内容。选择“其他”时请简要说明。",
+      "alreadyReported": "该评价已被举报。",
+      "notAllowed": "现在无法将此预订标记为未入住。",
+      "reviewed": "客人已评价此次入住。"
+    },
+    "thanks": "谢谢！您的评价已发布。",
+    "thanksPending": "谢谢！我们的团队审核后，您的评价将会发布。",
+    "formTitle": "您在{stay}的入住体验如何？",
+    "noShowGuest": "房东已将此预订标记为未入住。如果您确实入住了，请联系 GERSTAY 客服。",
+    "touristSubtitle": "分享您的入住体验，查看您写过的评价。",
+    "toWriteTitle": "待评价的入住",
+    "reviewBy": "请在 {date} 前评价",
+    "write": "写评价",
+    "toWriteEmpty": "没有待评价的入住。",
+    "writtenTitle": "您的评价",
+    "writtenEmpty": "您还没有写过评价。",
+    "ownerSubtitle": "查看客人的评价，公开回复，并举报违反规则的评价。",
+    "filterLabel": "筛选评价",
+    "ownerFilters": {
+      "unanswered": "待回复",
+      "all": "全部",
+      "reported": "已举报"
+    },
+    "ownerEmpty": {
+      "unanswered": "您已回复所有评价。",
+      "all": "暂无评价。",
+      "reported": "您没有举报过评价。"
+    },
+    "guestReview": "客人评价",
+    "allReviews": "全部评价",
+    "noShowTitle": "客人没有到达？",
+    "noShowBody": "从入住当天到退房后 7 天内，可将预订标记为未入住。系统会给客人发送邮件，客人将无法再评价。款项不予退还。",
+    "noShowButton": "标记为未入住",
+    "noShowSure": "确定将此客人标记为未入住？",
+    "noShowConfirm": "确定标记",
+    "adminSubtitle": "批准待审核的评价，处理房东举报，隐藏违反内容规则的评价。",
+    "adminFilters": {
+      "queue": "待审核",
+      "hidden": "已隐藏",
+      "all": "全部"
+    },
+    "adminEmpty": {
+      "queue": "没有需要审核的内容。",
+      "hidden": "没有已隐藏的评价。",
+      "all": "暂无评价。"
+    },
+    "hostedBy": "房东：{name}",
+    "pagesLabel": "分页",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
+    "pageOf": "第 {page} 页，共 {pages} 页",
+    "moderation": {
+      "approve": "批准并发布",
+      "dismiss": "保留评价",
+      "hide": "隐藏评价",
+      "hideConfirm": "隐藏评价",
+      "noteLabel": "原因（仅内部可见）",
+      "noteHint": "违反了哪条内容规则？客人和房东看不到此备注。",
+      "restore": "恢复",
+      "removeReply": "删除房东回复",
+      "removeReplySure": "确定删除房东的回复？",
+      "removeReplyConfirm": "删除",
+      "cancel": "取消",
+      "working": "正在保存…",
+      "errors": {
+        "notFound": "该评价已不存在。",
+        "forbidden": "只有管理员可以审核评价。",
+        "notAllowed": "该评价已由其他人处理。请刷新查看当前状态。",
+        "noteRequired": "隐藏前请填写原因。",
+        "invalid": "请求无效。"
+      }
+    },
+    "yourReview": "您的评价"
+  },
+  "Kpi": {
+    "roomNights": "{count} 间夜",
+    "roomNightsLabel": "间夜",
+    "chartSummary": "近 12 个月按入住月份统计的收入：共 {total}",
+    "showTable": "以表格显示",
+    "month": "月份",
+    "revenue": "收入",
+    "occupancy": "入住率（未来 30 天）",
+    "occupancyHint": "过去 30 天：{last}",
+    "replyRateHint": "已回复 {rate} 的评价",
+    "performanceTitle": "经营表现",
+    "adr": "平均每晚房价",
+    "adrHint": "近 12 个月每间夜收入",
+    "bookedAhead": "已预订未入住",
+    "bookedAheadHint": "即将到来的已付款入住",
+    "cancellationRate": "取消率",
+    "cancellationHint": "付款后取消的预订",
+    "replyRate": "回复率",
+    "unanswered": "{count} 条评价待回复",
+    "allAnswered": "所有评价均已回复",
+    "gmv30d": "预订总额（30 天）",
+    "bookings30d": "{count} 笔已付款预订",
+    "refunds30d": "退款（30 天）",
+    "manualRefunds": "{count} 笔退款需人工处理",
+    "noManualRefunds": "没有待处理的退款",
+    "platformOccupancyHint": "所有上线房源",
+    "reviewQueue": "待审核评价",
+    "platformRating": "平均评分 {rating}",
+    "platformRevenueTitle": "平台收入"
   }
 }

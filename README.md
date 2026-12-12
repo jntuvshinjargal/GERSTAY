@@ -14,7 +14,8 @@ The design (architecture, schema, APIs, roadmap) is in [`docs/ARCHITECTURE.md`](
 | 4. Discovery | Search (place names in 3 languages, dates, guests, price, type, rating, amenities, map area, near me), MapLibre map/list view, stay page with live room quotes, reviews, nearby spots, favorites | ✅ done |
 | 5. Geo, spots, weather | Explore page (near me via browser location, featured places, provinces, radius), nearby stays and scenic spots, 24-hour and 7-day Open-Meteo forecasts on explore and stay pages, OpenStreetMap spot importer | ✅ done |
 | 6. Booking and payments | Reserve → 15-minute hold → pay by QPay (QR and bank-app links) or Stripe Checkout (cards, Alipay, WeChat Pay); signed webhooks and polling; late-payment handling; confirmation and cancellation emails in the guest's and host's languages; guest cancellation with policy refunds, host cancellation with full refunds; trip and host booking pages | ✅ done |
-| 7–8 | Reviews after a stay, hardening | planned |
+| 7. Post-stay | Reviews within 30 days of check-out (overall and sub-ratings), contact details held for moderation, public host replies, host reports, no-shows, review emails in 3 languages, host KPIs (revenue by month, occupancy, average rate, cancellation and reply rates), platform KPIs and the admin moderation queue | ✅ done |
+| 8. Hardening | Accessibility and performance pass, monitoring, deployment | planned |
 
 Pages that later phases will build (some dashboard sections) currently show a localized "Coming soon" page, so no link dead-ends.
 
@@ -73,6 +74,8 @@ Book a stay as `traveller@example.com`, pick QPay and open *Sandbox bank (test)*
 | `npm run dev:payments` | Dev server pointed at the payment sandbox |
 | `npm run test:booking` | Browser test of reserving, holds, QPay and Stripe payments, emails, cancellations and refunds, expiry and host bookings (run against `start:test`) |
 | `npm run test:holds` | Database test of holds under concurrency, expiry, late payments, confirmation races and refund maths |
+| `npm run test:reviews` | Database test of review eligibility and windows, moderation, replies, reports, no-shows and the rating cache under concurrency |
+| `npm run test:e2e:reviews` | Browser test of writing, replying to, reporting and moderating reviews, no-shows, review emails and the KPI dashboards (run against `start:test`) |
 | `npm run test:explore` | Browser test of the explore page, geolocation, nearby stays and spots, and weather cards (run against `start:test`) |
 | `npm run spots:fetch` | Download named scenic spots in Mongolia from OpenStreetMap (Overpass) into `scripts/data/osm-spots.json`; `db:seed` imports them |
 

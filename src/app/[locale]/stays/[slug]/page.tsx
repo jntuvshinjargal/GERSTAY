@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Form from "next/form";
+import { ReviewCard } from "@/components/stay/review-card";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
@@ -449,46 +450,24 @@ async function StayContent({ params, searchParams }: Props) {
                 </div>
                 <ul className="grid gap-6 sm:grid-cols-2">
                   {reviews.items.map((r) => (
-                    <li key={r.id} className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        <span
-                          aria-hidden
-                          className="flex size-10 items-center justify-center rounded-full bg-twilight font-semibold text-white"
-                        >
-                          {r.author.charAt(0)}
-                        </span>
-                        <div>
-                          <p className="font-medium">{r.author}</p>
-                          <p className="text-xs text-muted">
-                            {format.dateTime(new Date(`${r.createdAt}T00:00:00Z`), {
-                              month: "long",
-                              year: "numeric",
-                              timeZone: "UTC",
-                            })}
-                          </p>
-                        </div>
-                        <span
-                          className="ml-auto inline-flex items-center gap-1 text-sm font-medium"
-                          aria-label={t("ratedOutOf", { rating: r.rating })}
-                        >
-                          <Star aria-hidden className="size-4 fill-warm text-warm" />
-                          {r.rating}
-                        </span>
-                      </div>
-                      {r.body && (
-                        <p lang={r.locale !== locale ? r.locale : undefined} className="leading-relaxed text-muted">
-                          {r.body}
-                        </p>
-                      )}
-                      {r.ownerReply && (
-                        <div className="rounded-xl bg-surface-muted p-3 text-sm">
-                          <p className="font-medium">{t("hostReply")}</p>
-                          <p className="mt-1 text-muted">{r.ownerReply}</p>
-                        </div>
-                      )}
-                    </li>
+                    <ReviewCard
+                      key={r.id}
+                      review={r}
+                      pageLocale={locale}
+                      date={format.dateTime(new Date(`${r.createdAt}T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" })}
+                      labels={{ rated: t("ratedOutOf", { rating: r.rating }), hostReply: t("hostReply") }}
+                    />
                   ))}
                 </ul>
+                {reviews.total > reviews.items.length && (
+                  <Link
+                    href={`/stays/${stay.slug}/reviews`}
+                    className={cn(buttonVariants({ variant: "outline" }), "mt-6")}
+                    data-testid="all-reviews"
+                  >
+                    {t("allReviews", { count: reviews.total })}
+                  </Link>
+                )}
               </>
             ) : (
               <p className="text-muted">{t("noReviews")}</p>

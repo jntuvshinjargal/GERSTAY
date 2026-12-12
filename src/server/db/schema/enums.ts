@@ -57,3 +57,14 @@ export const spotCategoryEnum = pgEnum("spot_category", [
   "national_park",
 ]);
 export const spotSourceEnum = pgEnum("spot_source", ["curated", "osm", "wikidata"]);
+/** pending = held for a moderator (e.g. it contains contact details); hidden = removed by a moderator. */
+export const reviewStatusEnum = pgEnum("review_status", ["published", "pending", "hidden"]);
+/** Why a review was reported. "contact_info" is set automatically, the rest by hosts. */
+export const reviewReportReasonEnum = pgEnum("review_report_reason", [
+  "offensive",
+  "personal_info",
+  "not_about_stay",
+  "spam",
+  "other",
+  "contact_info",
+]);

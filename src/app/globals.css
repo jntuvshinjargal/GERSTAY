@@ -16,6 +16,7 @@
   --border: #d9e4ee;
 
   --primary: #1d6a96; /* lake blue */
+  --chart-1: #1d6a96; /* chart marks; checked for contrast and lightness against --surface */
   --primary-strong: #13486a; /* deep water */
   --primary-foreground: #ffffff;
 
@@ -46,6 +47,7 @@
   --border: #1f3450;
 
   --primary: #5aaee0;
+  --chart-1: #4ea3d8; /* a step deeper than --primary so marks sit in the chart lightness band */
   --primary-strong: #8ccbf0;
   --primary-foreground: #06121f;
 

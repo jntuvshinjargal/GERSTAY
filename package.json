@@ -23,7 +23,9 @@
     "dev:payments": "set -a && . ./tests/e2e/sandbox.env && set +a && next dev",
     "payments:sandbox": "node tests/e2e/fixtures/payments.cjs",
     "test:booking": "node tests/e2e/booking.cjs",
-    "test:holds": "tsx --conditions=react-server tests/holds.ts"
+    "test:holds": "tsx --conditions=react-server tests/holds.ts",
+    "test:reviews": "tsx --conditions=react-server tests/reviews.ts",
+    "test:e2e:reviews": "node tests/e2e/reviews.cjs"
   },
   "dependencies": {
     "better-auth": "^1.7.30",

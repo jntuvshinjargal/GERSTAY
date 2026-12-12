@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { Locale } from "@/i18n/routing";
+import { REVIEW_WINDOW_DAYS } from "@/lib/reviews/rules";
 import { getDb } from "@/server/db";
 import { propertyText } from "@/server/db/sql";
 import type { StayCard } from "./stays";
@@ -29,8 +30,13 @@ export type Trip = {
   name: string;
   aimag: string | null;
   reviewed: boolean;
+  /** Finished, not reviewed yet, and still inside the review window. */
+  canReview: boolean;
   upcoming: boolean;
 };
+
+/** Today in Mongolia, in SQL. */
+const mnToday = sql`(now() AT TIME ZONE 'Asia/Ulaanbaatar')::date`;
 
 /** Holds that lapsed, or were cancelled before any payment, are noise: hidden from lists. */
 const everPaid = sql`EXISTS (SELECT 1 FROM payments py WHERE py.booking_id = b.id AND py.paid_at IS NOT NULL)`;
@@ -48,6 +54,10 @@ export async function getTouristTrips(userId: string, locale: Locale): Promise<T
            p.slug, p.type, p.aimag,
            t.name AS name,
            EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = b.id) AS reviewed,
+           (b.status IN ('completed', 'confirmed')
+             AND b.check_out <= ${mnToday}
+             AND b.check_out + ${REVIEW_WINDOW_DAYS}::int >= ${mnToday}
+             AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = b.id)) AS "canReview",
            (b.check_out >= current_date AND b.status IN ('confirmed', 'pending_payment')) AS upcoming
     FROM bookings b
     JOIN properties p ON p.id = b.property_id
@@ -123,30 +133,6 @@ export async function getOwnerListings(userId: string, locale: Locale): Promise<
     GROUP BY p.id, t.name
     ORDER BY p.created_at`);
   return [...rows];
-}
-
-export type OwnerKpis = {
-  upcomingArrivals: number;
-  revenue12mMnt: number;
-  bookings12m: number;
-  avgRating: number | null;
-};
-
-export async function getOwnerKpis(userId: string): Promise<OwnerKpis> {
-  const [row] = await getDb().execute<OwnerKpis>(sql`
-    SELECT
-      count(*) FILTER (WHERE b.status = 'confirmed'
-                       AND b.check_in BETWEEN current_date AND current_date + 30)::int AS "upcomingArrivals",
-      coalesce(sum(b.total_mnt) FILTER (WHERE b.status IN ('confirmed', 'completed')
-                       AND b.check_in >= current_date - 365), 0)::int8::float8 AS "revenue12mMnt",
-      count(*) FILTER (WHERE b.status IN ('confirmed', 'completed')
-                       AND b.check_in >= current_date - 365)::int AS "bookings12m",
-      (SELECT (sum(p.avg_rating * p.review_count) / nullif(sum(p.review_count), 0))::float8
-         FROM properties p WHERE p.owner_id = ${userId}) AS "avgRating"
-    FROM bookings b
-    JOIN properties p ON p.id = b.property_id
-    WHERE p.owner_id = ${userId}`);
-  return row ?? { upcomingArrivals: 0, revenue12mMnt: 0, bookings12m: 0, avgRating: null };
 }
 
 export type OwnerBooking = {

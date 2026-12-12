@@ -218,8 +218,11 @@ export type ReviewSummary = {
   hospitality: number | null;
 };
 
-/** Latest reviews and the average sub-ratings. Authors show as "First L." */
-export async function getStayReviews(propertyId: string, limit = 6): Promise<{ items: StayReview[]; summary: ReviewSummary }> {
+/** Published reviews (newest first) and the average sub-ratings. Authors show as "First L." */
+export async function getStayReviews(
+  propertyId: string,
+  { limit = 6, offset = 0 }: { limit?: number; offset?: number } = {},
+): Promise<{ items: StayReview[]; summary: ReviewSummary; total: number }> {
   const db = getDb();
   const [items, summary] = await Promise.all([
     db.execute<StayReview>(sql`
@@ -228,15 +231,16 @@ export async function getStayReviews(propertyId: string, limit = 6): Promise<{ i
              trim(split_part(u.name, ' ', 1) || ' ' ||
                   coalesce(nullif(left(split_part(u.name, ' ', 2), 1), '') || '.', '')) AS author
       FROM reviews r JOIN users u ON u.id = r.tourist_id
-      WHERE r.property_id = ${propertyId}
-      ORDER BY r.created_at DESC
-      LIMIT ${limit}`),
-    db.execute<ReviewSummary>(sql`
+      WHERE r.property_id = ${propertyId} AND r.status = 'published'
+      ORDER BY r.created_at DESC, r.id
+      LIMIT ${limit} OFFSET ${offset}`),
+    db.execute<ReviewSummary & { total: number }>(sql`
       SELECT avg(cleanliness)::float8 AS cleanliness, avg(location)::float8 AS location,
-             avg(value)::float8 AS value, avg(hospitality)::float8 AS hospitality
-      FROM reviews WHERE property_id = ${propertyId}`),
+             avg(value)::float8 AS value, avg(hospitality)::float8 AS hospitality, count(*)::int AS total
+      FROM reviews WHERE property_id = ${propertyId} AND status = 'published'`),
   ]);
-  return { items: [...items], summary: summary[0] ?? { cleanliness: null, location: null, value: null, hospitality: null } };
+  const { total = 0, ...rest } = summary[0] ?? { cleanliness: null, location: null, value: null, hospitality: null, total: 0 };
+  return { items: [...items], summary: rest, total };
 }
 
 export type NearbySpot = {

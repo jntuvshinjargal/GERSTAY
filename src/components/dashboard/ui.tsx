@@ -39,9 +39,21 @@ export function StatCard({
   );
 }
 
-export function Panel({ title, action, children, className }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({
+  title,
+  action,
+  children,
+  className,
+  id,
+}: {
+  title?: string;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  id?: string;
+}) {
   return (
-    <section className={cn("rounded-2xl border border-border bg-surface shadow-soft", className)}>
+    <section id={id} className={cn("scroll-mt-24 rounded-2xl border border-border bg-surface shadow-soft", className)}>
       {title && (
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
           <h2 className="font-semibold">{title}</h2>

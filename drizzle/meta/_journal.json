@@ -50,6 +50,13 @@
       "when": 1797077142763,
       "tag": "0006_payments_provider_payment_id",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797080849077,
+      "tag": "0007_reviews_moderation",
+      "breakpoints": true
     }
   ]
 }

@@ -19,3 +19,16 @@ export const formatStayRange = (format: Formatter, checkIn: string, checkOut: st
     year: "numeric",
     timeZone: "UTC",
   });
+
+/** ₮1.2M, for chart axes. */
+export const formatMntCompact = (format: Formatter, amount: number) =>
+  format.number(amount, {
+    style: "currency",
+    currency: "MNT",
+    currencyDisplay: "narrowSymbol",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+
+/** 42% from 0.42. */
+export const formatPercent = (format: Formatter, share: number) => format.number(share, { style: "percent", maximumFractionDigits: 0 });

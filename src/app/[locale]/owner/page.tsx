@@ -1,14 +1,16 @@
-import { BadgeCheck, Building2, CalendarClock, Clock, Plus, Star, Wallet } from "lucide-react";
+import { BadgeCheck, BedDouble, Building2, CalendarClock, Clock, Plus, Star, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { RevenuePanel } from "@/components/dashboard/revenue-panel";
 import { BookingStatusBadge, ListingStatusBadge } from "@/components/dashboard/status-badge";
 import { Badge, EmptyState, PageHeader, Panel, StatCard } from "@/components/dashboard/ui";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { isAimagCode } from "@/lib/aimags";
-import { formatMnt, formatStayRange } from "@/lib/format";
+import { formatMnt, formatPercent, formatStayRange } from "@/lib/format";
 import { requireRole } from "@/server/auth/session";
-import { getOwnerKpis, getOwnerListings, getOwnerProfile, getOwnerRecentBookings } from "@/server/queries/dashboard";
+import { getOwnerListings, getOwnerProfile, getOwnerRecentBookings } from "@/server/queries/dashboard";
+import { getOwnerPerformance } from "@/server/queries/kpis";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Dashboard.area");
@@ -18,16 +20,19 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OwnerOverview() {
   const user = await requireRole("owner");
   const locale = await getLocale();
-  const [t, types, aimags, format, profile, listings, kpis, bookings] = await Promise.all([
+  const [t, k, types, aimags, format, profile, listings, kpis, bookings] = await Promise.all([
     getTranslations("Dashboard.owner"),
+    getTranslations("Kpi"),
     getTranslations("PropertyType"),
     getTranslations("Aimag"),
     getFormatter(),
     getOwnerProfile(user.id),
     getOwnerListings(user.id, locale),
-    getOwnerKpis(user.id),
+    getOwnerPerformance(user.id),
     getOwnerRecentBookings(user.id, locale),
   ]);
+
+  const pct = (share: number | null) => (share != null ? formatPercent(format, share) : "–");
 
   const addListing = (
     <Link href="/owner/properties/new" className={buttonVariants({ variant: "accent" })}>
@@ -56,13 +61,7 @@ export default async function OwnerOverview() {
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label={t("statListings")}
-          value={listings.length}
-          icon={Building2}
-          hint={t("statListingsHint", { count: listings.filter((l) => l.status === "published").length })}
-        />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="owner-kpis">
         <StatCard label={t("statArrivals")} value={kpis.upcomingArrivals} icon={CalendarClock} hint={t("next30Days")} />
         <StatCard
           label={t("statRevenue")}
@@ -71,11 +70,42 @@ export default async function OwnerOverview() {
           hint={t("statRevenueHint", { count: kpis.bookings12m })}
         />
         <StatCard
+          label={k("occupancy")}
+          value={pct(kpis.occupancyNext30)}
+          icon={BedDouble}
+          hint={k("occupancyHint", { last: pct(kpis.occupancyLast30) })}
+        />
+        <StatCard
           label={t("statRating")}
           value={kpis.avgRating != null ? format.number(kpis.avgRating, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : "–"}
           icon={Star}
+          hint={kpis.replyRate != null ? k("replyRateHint", { rate: pct(kpis.replyRate) }) : undefined}
         />
       </div>
+
+      <Panel title={k("performanceTitle")}>
+        <div className="grid gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_16rem]">
+          <RevenuePanel months={kpis.months} />
+          <dl className="grid content-start gap-4 text-sm sm:grid-cols-2 lg:grid-cols-1" data-testid="owner-kpi-details">
+            <Detail label={k("adr")} value={kpis.adrMnt != null ? formatMnt(format, kpis.adrMnt) : "–"} hint={k("adrHint")} />
+            <Detail label={k("bookedAhead")} value={formatMnt(format, kpis.bookedAheadMnt)} hint={k("bookedAheadHint")} />
+            <Detail label={k("cancellationRate")} value={pct(kpis.cancellationRate)} hint={k("cancellationHint")} />
+            <Detail
+              label={k("replyRate")}
+              value={pct(kpis.replyRate)}
+              hint={
+                kpis.unanswered > 0 ? (
+                  <Link href="/owner/reviews" className="font-medium text-primary hover:underline">
+                    {k("unanswered", { count: kpis.unanswered })}
+                  </Link>
+                ) : (
+                  k("allAnswered")
+                )
+              }
+            />
+          </dl>
+        </div>
+      </Panel>
 
       <Panel title={t("listingsTitle")}>
         {listings.length ? (
@@ -154,6 +184,16 @@ export default async function OwnerOverview() {
           <EmptyState icon={CalendarClock} title={t("bookingsEmpty")} />
         )}
       </Panel>
+    </div>
+  );
+}
+
+function Detail({ label, value, hint }: { label: string; value: string; hint: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-muted">{label}</dt>
+      <dd className="mt-0.5 text-lg font-semibold tabular-nums">{value}</dd>
+      <dd className="text-xs text-muted">{hint}</dd>
     </div>
   );
 }

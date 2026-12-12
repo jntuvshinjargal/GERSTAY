@@ -11,7 +11,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as s from "../src/server/db/schema";
 import { importOsmSpots } from "./osm-spots";
-import { amenitySeed, propertySeed, reviewSnippets, spotSeed } from "./seed-data";
+import { amenitySeed, hostReplies, propertySeed, reviewSnippets, spotSeed } from "./seed-data";
 
 config({ path: [".env.local", ".env"], quiet: true });
 
@@ -59,7 +59,7 @@ async function main() {
           { email: "saraa.traveller@example.com", name: "Saraa Bold", role: "tourist", preferredLocale: "mn", emailVerified: true },
           { email: "admin@example.com", name: "GERSTAY Admin", role: "admin", emailVerified: true },
         ])
-        .returning({ id: s.users.id });
+        .returning({ id: s.users.id, name: s.users.name, email: s.users.email });
       const passwordHash = await hashPassword(DEMO_PASSWORD);
       await tx.insert(s.accounts).values(
         users.map((u) => ({ userId: u.id, accountId: u.id, providerId: "credential", password: passwordHash })),
@@ -83,6 +83,20 @@ async function main() {
       // ── Properties, rooms, translations ────────────────────
       const locales = ["en", "mn", "zh"] as const;
       let reviewCursor = 0;
+      /** Seeded stays were paid by QPay a fortnight before arrival. */
+      const seedPayment = (bookingId: string, amount: number, checkIn: string) =>
+        tx.insert(s.payments).values({
+          bookingId,
+          provider: "qpay",
+          providerRef: `seed-${bookingId}`,
+          providerPaymentId: `seed-pay-${bookingId}`,
+          amount,
+          currency: "MNT",
+          status: "succeeded",
+          idempotencyKey: `seed-${bookingId}`,
+          paidAt: new Date(`${addDays(checkIn, -14)}T03:00:00Z`),
+        });
+      const seeded = new Map<string, { id: string; roomId: string; price: number; owner: "bat" | "oyunaa" }>();
       for (const [i, p] of propertySeed.entries()) {
         const [prop] = await tx
           .insert(s.properties)
@@ -130,6 +144,7 @@ async function main() {
             })
             .returning({ id: s.roomTypes.id });
           roomIds.push(room.id);
+          if (roomIds.length === 1) seeded.set(p.slug, { id: prop.id, roomId: room.id, price: r.priceMnt, owner: p.owner });
           await tx
             .insert(s.roomTypeTranslations)
             .values(locales.map((locale) => ({ roomTypeId: room.id, locale, name: r.name[locale] })));
@@ -172,7 +187,7 @@ async function main() {
               subtotalMnt: price * nights,
               totalMnt: price * nights,
               locale: snippet.locale,
-              guestContact: { name: "Demo guest", email: "guest@example.com" },
+              guestContact: { name: traveller.name, email: traveller.email },
             })
             .returning({ id: s.bookings.id });
           await tx.insert(s.bookingItems).values({
@@ -185,6 +200,7 @@ async function main() {
             })),
             lineTotalMnt: price * nights,
           });
+          await seedPayment(booking.id, price * nights, checkIn);
           await tx.insert(s.reviews).values({
             bookingId: booking.id,
             propertyId: prop.id,
@@ -196,14 +212,83 @@ async function main() {
             hospitality: 5,
             body: snippet.body,
             locale: snippet.locale,
+            // The host answered the oldest review of each stay.
+            ...(k === 0 ? { ownerReply: hostReplies[p.owner === "bat" ? "mn" : "en"], ownerRepliedAt: new Date(`${addDays(checkIn, 4)}T10:00:00Z`) } : {}),
           });
         }
       }
 
+      // ── Recent stays (relative to today) for the review flow ──
+      // A stay that ended `daysAgo` days ago, 2 nights, paid and completed.
+      const today = new Date().toISOString().slice(0, 10);
+      const recentStay = async (slug: string, tourist: { id: string; name: string; email: string }, daysAgo: number, locale: "en" | "mn" | "zh") => {
+        const prop = seeded.get(slug)!;
+        const checkOut = addDays(today, -daysAgo);
+        const checkIn = addDays(checkOut, -2);
+        const [booking] = await tx
+          .insert(s.bookings)
+          .values({
+            code: bookingCode(),
+            touristId: tourist.id,
+            propertyId: prop.id,
+            checkIn,
+            checkOut,
+            guestsAdults: 2,
+            status: "completed",
+            subtotalMnt: prop.price * 2,
+            totalMnt: prop.price * 2,
+            locale,
+            guestContact: { name: tourist.name, email: tourist.email },
+          })
+          .returning({ id: s.bookings.id });
+        await tx.insert(s.bookingItems).values({
+          bookingId: booking.id,
+          roomTypeId: prop.roomId,
+          units: 1,
+          nightlyPrices: [0, 1].map((n) => ({ date: addDays(checkIn, n), priceMnt: prop.price })),
+          lineTotalMnt: prop.price * 2,
+        });
+        await seedPayment(booking.id, prop.price * 2, checkIn);
+        return { bookingId: booking.id, propertyId: prop.id };
+      };
+      const [traveller, wei, saraa] = travellers;
+      // Waiting for a review from the demo traveller (and from Li Wei, in Chinese).
+      await recentStay("tuul-river-boutique-hotel", traveller, 3, "en");
+      await recentStay("karakorum-heritage-guesthouse", traveller, 12, "en");
+      await recentStay("hustai-wild-horse-homestay", wei, 5, "zh");
+      // Ended yesterday at one of Bat's camps: still inside the no-show window.
+      await recentStay("turtle-rock-eco-ger-lodge", saraa, 1, "mn");
+      // The moderation queue: a review held for contact details, and one a host reported.
+      const heldStay = await recentStay("turtle-rock-eco-ger-lodge", traveller, 6, "en");
+      await tx.insert(s.reviews).values({
+        bookingId: heldStay.bookingId,
+        propertyId: heldStay.propertyId,
+        touristId: traveller.id,
+        rating: 4,
+        body: "Great camp! For the horse trek, message the guide directly on +976 8811 2233.",
+        locale: "en",
+        status: "pending",
+        reportReason: "contact_info",
+        reportedAt: new Date(),
+      });
+      const reportedStay = await recentStay("tuul-river-boutique-hotel", saraa, 8, "mn");
+      await tx.insert(s.reviews).values({
+        bookingId: reportedStay.bookingId,
+        propertyId: reportedStay.propertyId,
+        touristId: saraa.id,
+        rating: 2,
+        body: "Улаанбаатарын түгжрэл аймшигтай байлаа. Онгоцны буудлаас 2 цаг явсан.",
+        locale: "mn",
+        reportReason: "not_about_stay",
+        reportNote: "This is about city traffic, not our hotel.",
+        reportedAt: new Date(),
+        reportedBy: oyunaa.id,
+      });
+
       await tx.execute(sql`
         UPDATE properties p SET avg_rating = r.avg, review_count = r.cnt
         FROM (SELECT property_id, round(avg(rating)::numeric, 2) AS avg, count(*) AS cnt
-              FROM reviews GROUP BY property_id) r
+              FROM reviews WHERE status = 'published' GROUP BY property_id) r
         WHERE r.property_id = p.id`);
 
       // ── Curated scenic spots ───────────────────────────────

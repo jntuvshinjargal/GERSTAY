@@ -208,12 +208,13 @@ export async function releaseExpiredHolds(): Promise<number> {
 }
 
 /** Confirmed stays whose check-out day has come are completed (reviews open in phase 7). */
-export async function completeFinishedStays(now = new Date()): Promise<number> {
-  const rows = await getDb().execute(sql`
+/** Marks stays whose check-out day has come as completed; returns their ids (for review requests). */
+export async function completeFinishedStays(now = new Date()): Promise<string[]> {
+  const rows = await getDb().execute<{ id: string }>(sql`
     UPDATE bookings SET status = 'completed', updated_at = now()
     WHERE status = 'confirmed' AND check_out <= ${todayInMongolia(now)}
-    RETURNING 1`);
-  return rows.length;
+    RETURNING id`);
+  return rows.map((r) => r.id);
 }
 
 // ── Payment confirmed ──────────────────────────────────────────────

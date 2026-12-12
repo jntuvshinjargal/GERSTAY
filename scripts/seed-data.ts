@@ -421,3 +421,9 @@ export const reviewSnippets: { rating: number; locale: "en" | "mn" | "zh"; body:
   { rating: 5, locale: "zh", body: "主人非常热情，早餐丰盛，强烈推荐！" },
   { rating: 4, locale: "mn", body: "Байршил нь гоё, үйлчилгээ сайн. Шүршүүрийн ус заримдаа хүйтэн байсан." },
 ];
+
+/** Host replies on seeded reviews, in the host's language. */
+export const hostReplies = {
+  en: "Thank you for staying with us! We hope to welcome you back, maybe for the winter festival next time.",
+  mn: "Манайд зочилсонд баярлалаа! Дараагийн удаа өвлийн наадмаар ирээрэй.",
+} as const;

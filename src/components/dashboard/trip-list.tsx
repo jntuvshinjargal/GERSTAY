@@ -34,6 +34,11 @@ export function TripList({ trips }: { trips: Trip[] }) {
           <div className="flex min-w-36 flex-col items-end gap-1.5">
             <span className="text-sm font-semibold tabular-nums">{formatMnt(format, trip.totalMnt)}</span>
             <div className="flex items-center gap-2">
+              {trip.canReview && (
+                <Link href={`/tourist/trips/${trip.code}#review`} className="text-xs font-medium text-primary hover:underline">
+                  {t("leaveReview")}
+                </Link>
+              )}
               {trip.reviewed && (
                 <span className="inline-flex items-center gap-1 text-xs text-muted">
                   <Star aria-hidden className="size-3.5 fill-warm text-warm" />

@@ -5,6 +5,7 @@ export const dashboardNav = {
   tourist: [
     { key: "overview", href: "/tourist" },
     { key: "trips", href: "/tourist/trips" },
+    { key: "reviews", href: "/tourist/reviews" },
     { key: "favorites", href: "/tourist/favorites" },
     { key: "settings", href: "/tourist/settings" },
   ],
@@ -21,6 +22,7 @@ export const dashboardNav = {
     { key: "overview", href: "/admin" },
     { key: "hosts", href: "/admin/hosts" },
     { key: "listings", href: "/admin/listings" },
+    { key: "reviews", href: "/admin/reviews" },
     { key: "spots", href: "/admin/spots" },
   ],
 } as const;

@@ -200,7 +200,12 @@
     "hostListings": "{count, plural, one {# stay} other {# stays}}",
     "weather": "Weather at the stay",
     "reserveRoom": "Reserve",
-    "pickDatesToReserve": "Choose dates to see prices and reserve."
+    "pickDatesToReserve": "Choose dates to see prices and reserve.",
+    "allReviews": "Show all {count, plural, one {# review} other {# reviews}}",
+    "reviewPages": "Review pages",
+    "newerReviews": "Newer reviews",
+    "olderReviews": "Older reviews",
+    "pageOf": "Page {page} of {pages}"
   },
   "SpotCategory": {
     "lake": "Lake",
@@ -505,7 +510,8 @@
       "favoritesSubtitle": "Stays you've saved for later.",
       "favoritesEmpty": "Nothing saved yet",
       "favoritesEmptyBody": "Tap the heart on any stay to keep it here for later.",
-      "browseStays": "Browse stays"
+      "browseStays": "Browse stays",
+      "leaveReview": "Leave a review"
     },
     "owner": {
       "subtitle": "Your listings, arrivals and earnings at a glance.",
@@ -998,6 +1004,204 @@
       "cancelledHeading": "A booking was cancelled",
       "cancelledByGuest": "{guest} cancelled booking {code}. The room is open again in your calendar.",
       "cancelledByHost": "You cancelled booking {code}. The guest is refunded in full."
-    }
+    },
+    "reviewRequest": {
+      "subject": "How was {stay}?",
+      "heading": "How was your stay?",
+      "intro": "We hope you enjoyed {stay}. A short review helps other travellers choose and helps your host improve.",
+      "note": "You can write a review until {date}.",
+      "cta": "Write a review"
+    },
+    "newReview": {
+      "subject": "New {rating}-star review for {stay}",
+      "heading": "You have a new review",
+      "intro": "{guest} reviewed their stay at {stay}.",
+      "note": "A short, friendly reply shows future guests that you care.",
+      "cta": "Reply to the review"
+    },
+    "reviewReply": {
+      "subject": "The host of {stay} replied to your review",
+      "heading": "{stay} replied to your review",
+      "intro": "Thanks again for sharing your stay. Here’s the host’s reply.",
+      "cta": "See it on GERSTAY"
+    },
+    "noShow": {
+      "subject": "Booking at {stay} marked as a no-show",
+      "heading": "Your booking was marked as a no-show",
+      "intro": "The host of {stay} reported that you didn’t arrive for booking {code}.",
+      "note": "Under the cancellation policy, no refund is due for a no-show. If you did stay, reply to this email and we’ll look into it.",
+      "cta": "View the booking"
+    },
+    "rating": "Rating",
+    "review": "Review",
+    "yourReview": "Your review",
+    "hostReply": "Host reply"
+  },
+  "Reviews": {
+    "starLabel": {
+      "1": "1 star – poor",
+      "2": "2 stars – fair",
+      "3": "3 stars – good",
+      "4": "4 stars – very good",
+      "5": "5 stars – excellent"
+    },
+    "overall": "Overall",
+    "sub": {
+      "cleanliness": "Cleanliness",
+      "location": "Location",
+      "value": "Value",
+      "hospitality": "Hospitality"
+    },
+    "body": "Tell other travellers about your stay (optional)",
+    "bodyHint": "What did you love? What could be better? Please leave out phone numbers, emails and links.",
+    "submit": "Publish review",
+    "deadline": "You can review this stay until {date}.",
+    "publicNote": "Your first name and last initial are shown with your review. You can’t edit it once published.",
+    "errors": {
+      "signIn": "Sign in with your traveller account to review.",
+      "rating": "Choose an overall rating from 1 to 5 stars.",
+      "notFound": "We couldn’t find this booking.",
+      "notEligible": "Only completed stays can be reviewed.",
+      "tooEarly": "You can review this stay once it has ended.",
+      "tooLate": "The review period for this stay has ended.",
+      "alreadyReviewed": "You’ve already reviewed this stay.",
+      "invalid": "Please check your ratings and text."
+    },
+    "you": "You",
+    "ratedOutOf": "Rated {rating} out of 5",
+    "pendingGuest": "Your review is being checked by our team before it goes live.",
+    "pendingAdmin": "Held for moderation – not public yet.",
+    "hiddenBy": "Hidden by a moderator – not shown on the stay page.",
+    "reportedByHost": "Reported by the host",
+    "flaggedAuto": "Flagged automatically",
+    "reasons": {
+      "offensive": "Offensive or abusive",
+      "personal_info": "Shares personal information",
+      "not_about_stay": "Not about the stay",
+      "spam": "Spam or advertising",
+      "other": "Something else",
+      "contact_info": "Contains contact details"
+    },
+    "noComment": "No written comment.",
+    "yourReply": "Your reply",
+    "hostReply": "Reply from the host",
+    "replyLabel": "Your public reply",
+    "replyHint": "Shown under the review on your stay page. Thank the guest and stay courteous.",
+    "publishReply": "Publish reply",
+    "removeReply": "Remove reply",
+    "cancel": "Cancel",
+    "reportTitle": "Why should our team look at this review?",
+    "reportHint": "The review stays up until a moderator decides. Reviews can’t be removed just for being negative.",
+    "reportNote": "Details for the moderator",
+    "sendReport": "Send report",
+    "editReply": "Edit reply",
+    "reply": "Reply",
+    "report": "Report",
+    "hostErrors": {
+      "notFound": "This review is no longer available.",
+      "notPublished": "This review isn’t public right now.",
+      "invalid": "Please check what you wrote. For “Something else”, add a short explanation.",
+      "alreadyReported": "This review has already been reported.",
+      "notAllowed": "This booking can’t be marked as a no-show now.",
+      "reviewed": "The guest has already reviewed this stay."
+    },
+    "thanks": "Thank you! Your review is live.",
+    "thanksPending": "Thank you! Your review will go live once our team has checked it.",
+    "formTitle": "How was your stay at {stay}?",
+    "noShowGuest": "The host marked this booking as a no-show. If you did stay, contact GERSTAY support.",
+    "touristSubtitle": "Share how your stays went and see the reviews you’ve written.",
+    "toWriteTitle": "Stays to review",
+    "reviewBy": "review by {date}",
+    "write": "Write a review",
+    "toWriteEmpty": "No stays waiting for a review.",
+    "writtenTitle": "Your reviews",
+    "writtenEmpty": "You haven’t written any reviews yet.",
+    "ownerSubtitle": "Read what guests say, reply in public and report reviews that break the rules.",
+    "filterLabel": "Filter reviews",
+    "ownerFilters": {
+      "unanswered": "Needs a reply",
+      "all": "All",
+      "reported": "Reported"
+    },
+    "ownerEmpty": {
+      "unanswered": "You’ve replied to every review.",
+      "all": "No reviews yet.",
+      "reported": "You haven’t reported any reviews."
+    },
+    "guestReview": "Guest review",
+    "allReviews": "All reviews",
+    "noShowTitle": "Guest didn’t arrive?",
+    "noShowBody": "Mark the booking as a no-show from the check-in day until 7 days after check-out. The guest is emailed and can no longer review the stay. The payment isn’t refunded.",
+    "noShowButton": "Mark as no-show",
+    "noShowSure": "Mark this guest as a no-show?",
+    "noShowConfirm": "Yes, mark no-show",
+    "adminSubtitle": "Approve held reviews, settle host reports and hide reviews that break the content rules.",
+    "adminFilters": {
+      "queue": "To moderate",
+      "hidden": "Hidden",
+      "all": "All"
+    },
+    "adminEmpty": {
+      "queue": "Nothing to moderate. Nice!",
+      "hidden": "No hidden reviews.",
+      "all": "No reviews yet."
+    },
+    "hostedBy": "host: {name}",
+    "pagesLabel": "Pages",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "pageOf": "Page {page} of {pages}",
+    "moderation": {
+      "approve": "Approve and publish",
+      "dismiss": "Keep it up",
+      "hide": "Hide review",
+      "hideConfirm": "Hide review",
+      "noteLabel": "Reason (kept internal)",
+      "noteHint": "Which content rule does it break? Guests and hosts don’t see this note.",
+      "restore": "Restore",
+      "removeReply": "Remove host reply",
+      "removeReplySure": "Remove the host’s reply?",
+      "removeReplyConfirm": "Remove",
+      "cancel": "Cancel",
+      "working": "Saving…",
+      "errors": {
+        "notFound": "This review no longer exists.",
+        "forbidden": "Only administrators can moderate reviews.",
+        "notAllowed": "Someone else has already handled this review. Refresh to see its current state.",
+        "noteRequired": "Add a reason before hiding.",
+        "invalid": "Something about this request wasn’t valid."
+      }
+    },
+    "yourReview": "Your review"
+  },
+  "Kpi": {
+    "roomNights": "{count, plural, one {# room-night} other {# room-nights}}",
+    "roomNightsLabel": "Room-nights",
+    "chartSummary": "Revenue by month of check-in, last 12 months: {total} in total",
+    "showTable": "Show as table",
+    "month": "Month",
+    "revenue": "Revenue",
+    "occupancy": "Occupancy, next 30 days",
+    "occupancyHint": "Last 30 days: {last}",
+    "replyRateHint": "{rate} of reviews answered",
+    "performanceTitle": "Performance",
+    "adr": "Average nightly rate",
+    "adrHint": "Revenue per room-night, last 12 months",
+    "bookedAhead": "Booked ahead",
+    "bookedAheadHint": "Paid stays still to come",
+    "cancellationRate": "Cancellation rate",
+    "cancellationHint": "Paid bookings later cancelled",
+    "replyRate": "Reply rate",
+    "unanswered": "{count, plural, one {# review needs a reply} other {# reviews need a reply}}",
+    "allAnswered": "Every review answered",
+    "gmv30d": "Bookings value, 30 days",
+    "bookings30d": "{count, plural, one {# paid booking} other {# paid bookings}}",
+    "refunds30d": "Refunds, 30 days",
+    "manualRefunds": "{count, plural, one {# refund needs manual action} other {# refunds need manual action}}",
+    "noManualRefunds": "No refunds waiting",
+    "platformOccupancyHint": "All live listings",
+    "reviewQueue": "Reviews to moderate",
+    "platformRating": "Average rating {rating}",
+    "platformRevenueTitle": "Platform revenue"
   }
 }
