@@ -13,9 +13,10 @@ The design (architecture, schema, APIs, roadmap) is in [`docs/ARCHITECTURE.md`](
 | 3. Owner listings | Listing wizard, per-language content, photo upload, room types, availability & rate calendar, submit → admin review, host verification | ✅ done |
 | 4. Discovery | Search (place names in 3 languages, dates, guests, price, type, rating, amenities, map area, near me), MapLibre map/list view, stay page with live room quotes, reviews, nearby spots, favorites | ✅ done |
 | 5. Geo, spots, weather | Explore page (near me via browser location, featured places, provinces, radius), nearby stays and scenic spots, 24-hour and 7-day Open-Meteo forecasts on explore and stay pages, OpenStreetMap spot importer | ✅ done |
-| 6–8 | Booking + payments, reviews, hardening | planned |
+| 6. Booking and payments | Reserve → 15-minute hold → pay by QPay (QR and bank-app links) or Stripe Checkout (cards, Alipay, WeChat Pay); signed webhooks and polling; late-payment handling; confirmation and cancellation emails in the guest's and host's languages; guest cancellation with policy refunds, host cancellation with full refunds; trip and host booking pages | ✅ done |
+| 7–8 | Reviews after a stay, hardening | planned |
 
-Pages that later phases will build (some dashboard sections) currently show a localized "Coming soon" page, so no link dead-ends. The stay page's *Reserve* button is disabled until online booking arrives in phase 6.
+Pages that later phases will build (some dashboard sections) currently show a localized "Coming soon" page, so no link dead-ends.
 
 ## Quick start
 
@@ -37,9 +38,21 @@ Set `AUTH_SECRET` in `.env.local` first (`openssl rand -base64 32`). Google sign
 | Email | Role | Lands on |
 |---|---|---|
 | `traveller@example.com` | Traveller with past stays and reviews | `/tourist` |
-| `bat.host@example.com` | Verified host with 4 listings | `/owner` |
+| `bat.host@example.com` | Verified host with 4 listings (emails in Mongolian) | `/owner` |
 | `oyunaa.host@example.com` | Verified host with 4 listings | `/owner` |
+| `wei.traveller@example.com` | Traveller who reads Chinese | `/tourist` |
 | `admin@example.com` | Admin | `/admin` |
+
+### Trying payments without accounts
+
+QPay and Stripe need merchant keys. To try the whole booking flow locally without them, run the payment sandbox, which imitates both (a fake bank app and a fake Stripe checkout page, signed webhooks included):
+
+```bash
+npm run payments:sandbox      # terminal 1: http://127.0.0.1:4020
+npm run dev:payments          # terminal 2: the app, pointed at the sandbox (tests/e2e/sandbox.env)
+```
+
+Book a stay as `traveller@example.com`, pick QPay and open *Sandbox bank (test)*, or pick card and press *Pay*. Emails land in `storage/outbox/` as JSON.
 
 ## Scripts
 
@@ -55,7 +68,11 @@ Set `AUTH_SECRET` in `.env.local` first (`openssl rand -base64 32`). Google sign
 | `npm run test:smoke` | Browser test of auth, role guards and dashboards (running server, fresh seed) |
 | `npm run test:listings` | Browser test of the listing editor, photo upload hardening and admin approval |
 | `npm run test:discovery` | Browser test of search, filters, the map, stay pages, favorites and host previews |
-| `npm run start:test` | Production server that reads forecasts from the local Open-Meteo stand-in (port 4010) |
+| `npm run start:test` | Production server wired to the local stand-ins: Open-Meteo (port 4010) and the payment sandbox (port 4020, `tests/e2e/sandbox.env`) |
+| `npm run payments:sandbox` | Local QPay + Stripe imitation on port 4020 (`tests/e2e/fixtures/payments.cjs`) |
+| `npm run dev:payments` | Dev server pointed at the payment sandbox |
+| `npm run test:booking` | Browser test of reserving, holds, QPay and Stripe payments, emails, cancellations and refunds, expiry and host bookings (run against `start:test`) |
+| `npm run test:holds` | Database test of holds under concurrency, expiry, late payments, confirmation races and refund maths |
 | `npm run test:explore` | Browser test of the explore page, geolocation, nearby stays and spots, and weather cards (run against `start:test`) |
 | `npm run spots:fetch` | Download named scenic spots in Mongolia from OpenStreetMap (Overpass) into `scripts/data/osm-spots.json`; `db:seed` imports them |
 
@@ -85,8 +102,15 @@ src/lib/weather/        WMO weather codes → conditions
 src/server/weather/     Open-Meteo client with per-point caching
 src/components/explore/ locate button, explore map, spot icons
 src/components/weather/ weather card (server component)
+src/lib/booking/        cancellation policies and refund maths (pure)
+src/server/booking/     holds, inventory counters, confirm, expire, cancel (core.ts, no Next imports)
+src/server/payments/    QPay v2 and Stripe Checkout providers, payment/refund service, callback tokens
+src/server/email/       email sender (Resend or outbox files) and booking emails
+src/components/booking/ reserve form, booking summary, checkout panel, cancel button
+src/app/api/            payment webhooks (stripe/webhook, qpay/callback), cron/bookings
 public/geo/             offline map data: Mongolia outline, lakes and rivers (Natural Earth)
-tests/e2e/              Playwright scripts (auth smoke, listing flow, discovery, explore); fixtures/ holds the Open-Meteo stand-in
+tests/e2e/              Playwright scripts (auth smoke, listing flow, discovery, explore, booking); fixtures/ holds the Open-Meteo and payment stand-ins
+tests/holds.ts          booking core test against the database (concurrency, expiry, refunds)
 src/proxy.ts            locale detection and redirects (Next 16's name for middleware)
 ```
 
@@ -107,4 +131,8 @@ src/proxy.ts            locale detection and redirects (Next 16's name for middl
 - **Location privacy.** The browser's position is rounded to 2 decimals (about 1 km) before it goes into the URL (`/explore?near=lat,lng`), and forecasts are requested for rounded points only. Nothing about a visitor's location is stored or logged. When location is refused or unavailable, the page offers featured places and a province picker instead.
 - **Weather** comes from Open-Meteo (`src/server/weather`). Forecasts are cached per rounded point with `"use cache"` for 30 minutes; failures are cached for a minute and the card says the forecast is unavailable, without breaking the page. Set `OPEN_METEO_API_KEY` for the commercial endpoint. Tests point `OPEN_METEO_URL` at `tests/e2e/fixtures/open-meteo.cjs` so they never call the real API.
 - **Scenic spots** are curated in `scripts/seed-data.ts`, plus optional OpenStreetMap features (`npm run spots:fetch`, ODbL, credited on the explore page). The importer skips OSM features that duplicate a curated spot nearby. Behind a proxy, Node's `fetch` needs `NODE_USE_ENV_PROXY=1`.
-
+- **Holds and inventory.** Reserving takes a 15-minute hold: `inventory_days.units_held` goes up for each night under `SELECT … FOR UPDATE` (rows locked in date order, missing rows inserted first), and a CHECK keeps `units_held + units_booked <= units_total`. Payment moves the units to `units_booked`; expiry or cancellation gives them back. Do every change through `src/server/booking/core.ts` so the counters stay right (`npm run test:holds` checks them).
+- **Payments are confirmed by asking the provider.** Webhooks, QPay callbacks and the checkout page's polling all call `syncPayment()`, which checks with QPay (`/v2/payment/check`) or Stripe (retrieve the session) before confirming. A payment that arrives after its hold lapsed re-takes the room if it is still free, and is refunded in full if not. Stripe charges MNT; QPay refunds are full only, so partial QPay refunds are flagged for the team to send by hand.
+- **Hosts see paid bookings only.** Unpaid and lapsed holds stay out of the host's lists, pages and emails.
+- **Scheduled job.** Call `GET /api/cron/bookings` with `Authorization: Bearer $CRON_SECRET` every few minutes to release lapsed holds and mark finished stays completed. Every new hold releases lapsed ones first, so a missed run never blocks a booking; search may show the room as taken until the next run.
+- **Emails** go through Resend when `RESEND_API_KEY` is set and are written to `storage/outbox/` otherwise. Guests get them in the booking's language and hosts in their own; sending never fails a request.

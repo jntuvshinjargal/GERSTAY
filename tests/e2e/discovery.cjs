@@ -176,7 +176,8 @@ const settle = async (p) => {
   check('nearby spots are listed', (await p.getByText('Lake Khövsgöl').count()) >= 1);
   const ld = JSON.parse((await p.locator('script[type="application/ld+json"]').textContent()) ?? '{}');
   check('JSON-LD describes the stay', ld.name === 'Blue Pearl Lakeside Camp' && ld.aggregateRating?.reviewCount === 2);
-  check('reserve waits for phase 6', await p.getByRole('button', { name: 'Reserve' }).isDisabled());
+  const reserveHref = (await p.locator('[data-testid=reserve-best]').getAttribute('href').catch(() => null)) ?? '';
+  check('reserve links to the booking form with the dates', /^\/en\/book\/blue-pearl-lakeside-camp\?room=[0-9a-f-]{36}&checkIn=2027-07-10&checkOut=2027-07-13&guests=6/.test(reserveHref), reserveHref);
   await p.locator('#location .maplibregl-canvas').waitFor({ timeout: 15000 }).then(() => {}, () => {});
   check('stay map renders', (await p.locator('#location .map-home').count()) === 1);
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/stay-en.png`, fullPage: true });

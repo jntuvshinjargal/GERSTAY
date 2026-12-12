@@ -38,3 +38,12 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Never log or store visitor coordinates. Round them with `coarse()` / `roundCoord()` (2 decimals) before they reach a URL or an outside API.
 - Grids that switch to columns at `lg:` need `grid-cols-[minmax(0,1fr)]` on mobile, or wide children (the forecast strip, maps) stretch the page sideways.
 
+- Booking state changes (holds, confirm, expire, cancel) go through `src/server/booking/core.ts` so the `inventory_days` counters stay consistent; run `npm run test:holds` after touching it. Never mark a booking paid from webhook or callback data alone: call `syncPayment()`, which asks the provider.
+- `src/server/booking/core.ts` must not import from `next/*` (the holds test runs it under plain `tsx --conditions=react-server`).
+- After sign-in or sign-up, navigate with a full page load (`window.location.assign`), not `router.replace`: the client router can hold a prefetch of the target made while signed out, which redirects back to the login page in a loop.
+- Forms that submit through `onSubmit` + `fetch` (the auth forms) need `method="post"` and a submit button disabled until hydration (`useHydrated()`), or an early click submits natively and puts the fields in the URL.
+- React 19 resets a form after its Server Action returns. Return the typed values in the action state and use them as `defaultValue`s when validation fails (see `reserveAction`).
+- `pattern` attributes are compiled with the regex `v` flag: escape `(`, `)` and `-` inside character classes.
+- Reseed (`npm run db:seed`) between browser suites: `test:listings` leaves listings behind that change `test:discovery`'s search results, and `test:booking` leaves bookings in July of next year.
+- `npm run test:booking` runs against `npm run start:test` and a freshly seeded database; it starts (or reuses) the payment sandbox on 4020 and the Open-Meteo stand-in on 4010. Stop the server with its `next-server` process: killing the `npm`/`next start` wrapper leaves it serving the old build.
+- Postgres `date` columns come back from raw `sql` as `Date` unless cast (`::text`); use `to_json(ts)#>>'{}'` for ISO timestamps. Pass id lists as an array literal (`${`{${ids.join(",")}}`}::uuid[]`), not a JS array, which Drizzle expands into a tuple.

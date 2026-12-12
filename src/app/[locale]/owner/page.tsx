@@ -126,13 +126,22 @@ export default async function OwnerOverview() {
         )}
       </Panel>
 
-      <Panel title={t("bookingsTitle")}>
+      <Panel
+        title={t("bookingsTitle")}
+        action={
+          <Link href="/owner/bookings" className="text-sm font-medium text-primary hover:underline">
+            {t("viewAllBookings")}
+          </Link>
+        }
+      >
         {bookings.length ? (
           <ul className="divide-y divide-border">
             {bookings.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-3.5 text-sm">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{b.guestName}</p>
+                  <Link href={`/owner/bookings/${b.code}`} className="font-medium hover:text-primary">
+                    {b.guestName}
+                  </Link>
                   <p className="text-muted">{b.propertyName}</p>
                 </div>
                 <p className="tabular-nums">{formatStayRange(format, b.checkIn, b.checkOut)}</p>

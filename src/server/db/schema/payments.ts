@@ -11,8 +11,10 @@ export const payments = pgTable(
       .notNull()
       .references(() => bookings.id, { onDelete: "restrict" }),
     provider: paymentProviderEnum("provider").notNull(),
-    /** QPay invoice_id / Stripe PaymentIntent id. */
+    /** QPay invoice_id / Stripe Checkout Session id: what we created. */
     providerRef: text("provider_ref").unique(),
+    /** QPay payment_id / Stripe PaymentIntent id: what was paid. Refunds use it. */
+    providerPaymentId: text("provider_payment_id"),
     /** Amount in the currency's minor units (MNT: whole tögrög). */
     amount: integer("amount").notNull(),
     currency: char("currency", { length: 3 }).notNull(),

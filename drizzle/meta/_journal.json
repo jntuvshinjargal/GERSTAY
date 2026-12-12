@@ -43,6 +43,13 @@
       "when": 1797067578877,
       "tag": "0005_unaccent",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797077142763,
+      "tag": "0006_payments_provider_payment_id",
+      "breakpoints": true
     }
   ]
 }

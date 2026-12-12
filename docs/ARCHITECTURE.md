@@ -125,7 +125,7 @@ interface PaymentProvider {
 | SocialPay (Golomt) / MonPay / StorePay | Optional MN extras | Later phase |
 | Alipay+ / direct WeChat Pay | If Stripe is not available to you | Alternative route for CN wallets |
 
-Prices are stored in **MNT** (the source of truth). Other currencies are converted for display only, using daily FX rates (Bank of Mongolia official rates or an FX API). The charge currency depends on the provider: QPay charges in MNT, and Stripe charges in USD, CNY or EUR at a locked quote.
+Prices are stored in **MNT** (the source of truth). Other currencies are converted for display only, using daily FX rates (Bank of Mongolia official rates or an FX API). The charge currency depends on the provider: QPay charges in MNT. As built, Stripe also charges in MNT (sent in hundredths, so ×100), so the amount the guest saw is the amount charged; cards from abroad are converted by the card issuer. Checkout uses the payment methods enabled in the Stripe Dashboard, and Stripe only offers those that support the charge currency: check that Alipay and WeChat Pay are offered for MNT on the live account, and if not, charge Chinese visitors in CNY or USD at a locked quote (an open item, see §12).
 
 ### 3.5 Other services
 - **Resend** (or AWS SES): transactional email in all three languages (React Email templates)
@@ -296,7 +296,7 @@ Auth tables (Better Auth): **sessions** (token, expiry, IP, user agent), **accou
 - **Text.** `q` matches aimags by name or region ("Gobi", "Terelj", "Хөвсгөл", "库苏古尔") in any UI language (`src/lib/search/places.ts`), or soum, town, name and descriptions through `gerstay_fold()` = `lower(unaccent())` (migration 0005), so "khovsgol" finds "Khövsgöl".
 - **Group fit.** A stay matches when one active room type can host the whole group with `ceil(guests / max_guests)` units (at most 10, and at most its total). With dates, every night must be in season, open and have that many free units, and the minimum stay must be met. The price is the real sum of nightly prices × units. Without dates, the base price is used. One SQL query (`searchStays`) returns the cheapest fitting offer per stay, the page and the total count.
 - **UI.** One GET form wraps the page: checkboxes, radios and the sort select apply on change, and text fields apply on submit. Without JavaScript the form still works natively. Results dim while the next page renders. The map (MapLibre, `src/components/search/search-map.tsx`) shows price pins that highlight with their card, a popup per pin, and *Search this area* after the guest pans or zooms. Below 1280 px a floating button switches between list and map, and below 1024 px filters open as a full-screen sheet.
-- **Stay page** (`/stays/[slug]?checkIn=&checkOut=&guests=`). Content in the best locale (with `lang` set when it falls back), gallery with a full-screen viewer, amenities, per-room quotes with the reason a room can't be booked (too many guests, minimum stay, off season, closed, sold out), policies, map with nearby scenic spots (within 200 km), reviews with sub-ratings, host card, JSON-LD (`LodgingBusiness`/`Hotel`) and a favorite button. Hosts and admins can preview unpublished listings (labelled, no JSON-LD). Everyone else gets the not-found screen. *Reserve* stays disabled until phase 6.
+- **Stay page** (`/stays/[slug]?checkIn=&checkOut=&guests=`). Content in the best locale (with `lang` set when it falls back), gallery with a full-screen viewer, amenities, per-room quotes with the reason a room can't be booked (too many guests, minimum stay, off season, closed, sold out), policies, map with nearby scenic spots (within 200 km), reviews with sub-ratings, host card, JSON-LD (`LodgingBusiness`/`Hotel`) and a favorite button. Hosts and admins can preview unpublished listings (labelled, no JSON-LD). Everyone else gets the not-found screen. *Reserve* (sidebar, best offer) and each room's *Reserve* link open the booking form; without dates the sidebar asks for them.
 - **Maps** come from `src/components/map/base-map.ts`: a tile provider's light and dark styles when `NEXT_PUBLIC_MAPTILER_KEY` or `NEXT_PUBLIC_MAP_STYLE` is set, otherwise a self-hosted outline of Mongolia with lakes and rivers (Natural Earth, `public/geo/`). Maps follow the theme toggle.
 
 ### 5.2 Booking and payment (no overbooking)
@@ -316,6 +316,16 @@ Tourist picks dates/room ─► Server Action createBooking()
 Cron every minute: expired pending bookings → release held units, status='expired'
 ```
 Cancellation applies the property's policy, issues a refund through the provider, and moves the units from `units_booked` back to available.
+
+**As built (phase 6):**
+- **Holds** (`src/server/booking/core.ts`, no Next.js imports so `tests/holds.ts` can drive it directly). `createHold` first releases lapsed holds, then validates the room, dates, guests, minimum stay, season and the guest's open holds (3 at most), inserts any missing `inventory_days` rows, locks the nights `FOR UPDATE` in date order (no deadlocks between overlapping holds), refuses closed or sold-out nights, adds to `units_held`, and writes the booking (`GS-` + 6 characters, retried on collision) with one `booking_items` row holding the nightly prices. Deadlocks and serialization failures are retried. Prices are recomputed on the server; fees and taxes are 0 for now (`total = subtotal`).
+- **Payments** (`src/server/payments`). Two providers behind one interface: QPay v2 (token cached until expiry, invoice with a per-payment callback URL carrying an HMAC token, `payment/check`, full refunds through `DELETE /v2/payment/refund/{id}`) and Stripe Checkout (MNT, `expires_at` at least 31 minutes ahead as Stripe requires, idempotency keys, locale `zh`/`en`/auto). Choosing a method again reuses the open payment. Only providers with keys appear at checkout.
+- **Confirmation** goes through `syncPayment()`, whatever triggered it: the Stripe webhook (signature verified, deduplicated in `webhook_events`, 503 while still pending so Stripe retries), the QPay callback (token checked), or the checkout page polling every 3 s (`checkPaymentAction`). It asks the provider, then in one transaction locks the payment, marks it succeeded and moves the units from held to booked. Under-payment stays pending. If the hold already lapsed, the nights are taken again when still free; otherwise the booking is cancelled as *unavailable* and refunded in full automatically. Other open payments for the booking are cancelled afterwards.
+- **Expiry.** `GET /api/cron/bookings` (Bearer `CRON_SECRET`, constant-time compare) releases lapsed holds in batches with `SKIP LOCKED` and marks finished stays completed. A payment racing the sweep is safe: both lock the booking row.
+- **Cancellation** (`cancelAndRefund`). Guests cancel from the trip page, which previews the refund from `refundQuote()` (`src/lib/booking/policy.ts`: flexible = full refund until 24 h before arrival, moderate = full until 5 days, strict = 50% until 14 days; arrival is check-in time in Ulaanbaatar). Hosts cancel from the booking page and always refund in full. An unpaid hold can be released from checkout. Refunds are rows in `refunds` (pending → succeeded/failed/manual); QPay only refunds whole payments, so partial QPay refunds are marked *manual* for the team. The payment becomes `refunded` or `partially_refunded`.
+- **Emails** (`src/server/email`): confirmation to the guest and a new-booking notice to the host; cancellation (or *payment arrived too late, refunded*) to both. Guests get the booking's locale, hosts their preferred locale. Resend when `RESEND_API_KEY` is set, JSON files in `storage/outbox/` otherwise; failures are logged, never thrown. Sent after the response (`after()`).
+- **Pages.** `/book/[slug]` (form + summary; sign-in required, returns there after login), `/checkout/[code]` (countdown, QPay QR and bank links, Stripe redirect, confirmed / lapsed / cancelled states; a lapsed page keeps checking for 45 s in case a payment lands), `/tourist/trips/[code]`, and `/owner/bookings` with upcoming / past / cancelled tabs and a detail page. Hosts never see unpaid or lapsed holds.
+- **Tests.** `npm run test:holds` (database: 10 guests racing for 2 units, expiry, late payment with the room resold or still free, confirm racing the sweep, refunds and the counters invariant). `npm run test:booking` (browser, against `npm run start:test`): the whole flow through a local payment sandbox (`tests/e2e/fixtures/payments.cjs`) that imitates QPay's API and bank app and Stripe's Checkout, refunds and signed webhooks.
 
 ### 5.3 Geolocation, nearby places and weather
 1. On `/explore` the user clicks **"Use my location"**, which calls `navigator.geolocation.getCurrentPosition` (high accuracy off, 10 s timeout).
@@ -528,11 +538,11 @@ AUTH_SECRET=...
 AUTH_GOOGLE_ID=...            AUTH_GOOGLE_SECRET=...
 NEXT_PUBLIC_MAPTILER_KEY=...   # or NEXT_PUBLIC_MAP_STYLE=<style URL>; neither = offline outline map
 OPEN_METEO_API_KEY=           # empty in dev (free tier), set for commercial plan
-STRIPE_SECRET_KEY=...         STRIPE_WEBHOOK_SECRET=...   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=...
+STRIPE_SECRET_KEY=...         STRIPE_WEBHOOK_SECRET=...   STRIPE_API_BASE=   # sandbox only
 QPAY_CLIENT_ID=...            QPAY_CLIENT_SECRET=...      QPAY_INVOICE_CODE=...   QPAY_BASE_URL=...
 S3_ENDPOINT=...  S3_BUCKET=...  S3_ACCESS_KEY_ID=...  S3_SECRET_ACCESS_KEY=...
-RESEND_API_KEY=...
-CRON_SECRET=...
+RESEND_API_KEY=...            EMAIL_FROM=...              EMAIL_OUTBOX_DIR=   # no key: JSON files
+CRON_SECRET=...               # protects GET /api/cron/bookings
 ```
 
 ---
@@ -559,12 +569,12 @@ CRON_SECRET=...
 | **3. Owner listings** ✅ | Listing wizard, per-language content, photo upload, room types, availability and rate calendar |
 | **4. Discovery** ✅ | Search with filters, map/list view, property detail page |
 | **5. Geo, spots and weather** ✅ | Explore page, geolocation and fallbacks, Overpass/Wikidata/curated spots, Open-Meteo widgets |
-| **6. Booking and payments** | Holds, checkout, Stripe test mode, QPay sandbox, webhooks, confirmation emails, cancellations and refunds |
+| **6. Booking and payments** ✅ | Holds, checkout, Stripe test mode, QPay sandbox, webhooks, confirmation emails, cancellations and refunds |
 | **7. Post-stay** | Reviews, owner replies, KPIs, admin moderation |
 | **8. Hardening** | E2E tests, accessibility and performance pass, monitoring, deployment |
 
 ## 12. Open decisions
-1. **Payments**: where is the business entity registered? This decides whether to use Stripe or Alipay+/WeChat Pay directly alongside QPay.
+1. **Payments**: where is the business entity registered? This, and whether Alipay and WeChat Pay accept MNT on the live account, decides whether to use Stripe or Alipay+/WeChat Pay directly alongside QPay.
 2. **Commission model**: does GERSTAY take a % per booking (marketplace, with split payouts) or charge owners a subscription? This changes the payments and payouts design.
 3. **Map budget**: MapTiler's free tier is enough to start; set a paid plan or self-hosted tiles before launch.
 4. **Hosting region and data residency** requirements, if any.

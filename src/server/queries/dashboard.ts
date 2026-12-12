@@ -32,6 +32,12 @@ export type Trip = {
   upcoming: boolean;
 };
 
+/** Holds that lapsed, or were cancelled before any payment, are noise: hidden from lists. */
+const everPaid = sql`EXISTS (SELECT 1 FROM payments py WHERE py.booking_id = b.id AND py.paid_at IS NOT NULL)`;
+const visibleToGuest = sql`(b.status NOT IN ('expired', 'cancelled') OR (b.status = 'cancelled' AND ${everPaid}))`;
+/** Hosts see bookings once paid. */
+export const visibleToHost = sql`(b.status IN ('confirmed', 'completed', 'no_show') OR (b.status = 'cancelled' AND ${everPaid}))`;
+
 export async function getTouristTrips(userId: string, locale: Locale): Promise<Trip[]> {
   const rows = await getDb().execute<Trip>(sql`
     SELECT b.id, b.code, b.status,
@@ -46,7 +52,7 @@ export async function getTouristTrips(userId: string, locale: Locale): Promise<T
     FROM bookings b
     JOIN properties p ON p.id = b.property_id
     ${propertyText(locale)}
-    WHERE b.tourist_id = ${userId}
+    WHERE b.tourist_id = ${userId} AND ${visibleToGuest}
     ORDER BY b.check_in DESC
     LIMIT 100`);
   return [...rows];
@@ -164,7 +170,7 @@ export async function getOwnerRecentBookings(userId: string, locale: Locale, lim
     JOIN properties p ON p.id = b.property_id
     JOIN users u ON u.id = b.tourist_id
     ${propertyText(locale)}
-    WHERE p.owner_id = ${userId}
+    WHERE p.owner_id = ${userId} AND ${visibleToHost}
     ORDER BY b.check_in DESC
     LIMIT ${limit}`);
   return [...rows];
@@ -202,4 +208,40 @@ export async function getAdminOverview() {
     ORDER BY o.created_at DESC
     LIMIT 20`);
   return { counts: counts!, pendingHosts: [...pendingHosts] };
+}
+
+// ── Owner bookings page ──────────────────────────────────────────────
+
+export const ownerBookingTabs = ["upcoming", "past", "cancelled"] as const;
+export type OwnerBookingTab = (typeof ownerBookingTabs)[number];
+
+export type OwnerBookingRow = OwnerBooking & { roomName: string; units: number; guests: number };
+
+/** A host's paid bookings across all their listings, by tab. */
+export async function getOwnerBookings(userId: string, locale: Locale, tab: OwnerBookingTab): Promise<OwnerBookingRow[]> {
+  const today = sql`(now() AT TIME ZONE 'Asia/Ulaanbaatar')::date`;
+  const filter = {
+    upcoming: sql`b.status = 'confirmed' AND b.check_out > ${today}`,
+    past: sql`(b.status IN ('completed', 'no_show') OR (b.status = 'confirmed' AND b.check_out <= ${today}))`,
+    cancelled: sql`b.status = 'cancelled' AND ${visibleToHost}`,
+  }[tab];
+  const order = { upcoming: sql`b.check_in ASC`, past: sql`b.check_in DESC`, cancelled: sql`b.cancelled_at DESC` }[tab];
+  const rows = await getDb().execute<OwnerBookingRow>(sql`
+    SELECT b.id, b.code, b.status, b.total_mnt AS "totalMnt",
+           b.check_in::text AS "checkIn", b.check_out::text AS "checkOut",
+           (b.guests_adults + b.guests_children)::int AS guests,
+           coalesce(nullif(b.guest_contact->>'name', ''), u.name) AS "guestName",
+           t.name AS "propertyName",
+           coalesce((SELECT x.name FROM room_type_translations x WHERE x.room_type_id = bi.room_type_id
+                     ORDER BY (x.locale = ${locale}) DESC, (x.locale = 'en') DESC LIMIT 1), '') AS "roomName",
+           coalesce(bi.units, 1)::int AS units
+    FROM bookings b
+    JOIN properties p ON p.id = b.property_id
+    JOIN users u ON u.id = b.tourist_id
+    LEFT JOIN LATERAL (SELECT room_type_id, units FROM booking_items WHERE booking_id = b.id LIMIT 1) bi ON true
+    ${propertyText(locale)}
+    WHERE p.owner_id = ${userId} AND ${filter}
+    ORDER BY ${order}
+    LIMIT 200`);
+  return [...rows];
 }

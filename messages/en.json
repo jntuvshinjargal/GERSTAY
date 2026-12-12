@@ -194,12 +194,13 @@
     },
     "noneAvailable": "No rooms are available for these dates. Try other dates.",
     "reserve": "Reserve",
-    "bookingSoon": "Online booking opens soon.",
     "hostedBy": "Hosted by",
     "verifiedHost": "Verified host",
     "hostSince": "Host since {year}",
     "hostListings": "{count, plural, one {# stay} other {# stays}}",
-    "weather": "Weather at the stay"
+    "weather": "Weather at the stay",
+    "reserveRoom": "Reserve",
+    "pickDatesToReserve": "Choose dates to see prices and reserve."
   },
   "SpotCategory": {
     "lake": "Lake",
@@ -529,7 +530,8 @@
       "listingsEmpty": "No listings yet",
       "listingsEmptyBody": "Add your first camp, lodge or hotel. It takes a few minutes to get started.",
       "bookingsTitle": "Recent bookings",
-      "bookingsEmpty": "Bookings will appear here once guests reserve."
+      "bookingsEmpty": "Bookings will appear here once guests reserve.",
+      "viewAllBookings": "View all"
     },
     "admin": {
       "title": "Admin overview",
@@ -567,6 +569,26 @@
       "regNo": "Reg. no. {regNo}",
       "hostListings": "{count, plural, one {# listing} other {# listings}}",
       "reviewQueue": "Review queue"
+    },
+    "ownerBookings": {
+      "subtitle": "Paid reservations across all your listings.",
+      "tabsLabel": "Show bookings",
+      "tabs": {
+        "upcoming": "Upcoming",
+        "past": "Past",
+        "cancelled": "Cancelled"
+      },
+      "empty": {
+        "upcoming": "No upcoming bookings yet.",
+        "past": "No past stays yet.",
+        "cancelled": "No cancelled bookings."
+      },
+      "back": "All bookings",
+      "detailTitle": "Booking details",
+      "cancelTitle": "Cancel this booking",
+      "cancelBody": "The guest gets a full refund ({amount}) and the room opens again. Only cancel if you really can’t host them.",
+      "cancelButton": "Cancel and refund",
+      "cancelConfirm": "Yes, cancel and refund"
     }
   },
   "Listing": {
@@ -806,6 +828,176 @@
       "hasBookings": "Listings with bookings can't be deleted.",
       "tooManyRooms": "Up to 50 room types per listing.",
       "hostNotVerified": "Verify the host before approving their listing."
+    }
+  },
+  "Booking": {
+    "metaTitle": "Confirm your booking",
+    "back": "Back to the stay",
+    "title": "Review and book",
+    "detailsTitle": "Who's staying?",
+    "name": "Full name",
+    "email": "Email",
+    "phone": "Phone (optional)",
+    "phoneHint": "The host may call about your arrival.",
+    "requests": "Special requests (optional)",
+    "requestsHint": "Arrival time, dietary needs… The host will do their best.",
+    "continue": "Continue to payment",
+    "holdNote": "We hold your room for {minutes} minutes while you pay.",
+    "fieldInvalid": "Please check this field.",
+    "errors": {
+      "invalid": "Please check the highlighted fields.",
+      "signIn": "Sign in with a traveller account to book.",
+      "notFound": "This room can no longer be booked.",
+      "invalidDates": "These dates can’t be booked. Pick dates from today onward, up to 30 nights.",
+      "tooManyGuests": "This room can’t host that many guests.",
+      "minNights": "This room needs a longer stay.",
+      "offSeason": "The property is closed on some of these dates.",
+      "closed": "The host has closed some of these dates.",
+      "soldOut": "Someone just booked the last room for these dates. Try other dates or another room.",
+      "tooManyHolds": "You have 3 unpaid bookings. Pay for or cancel one first."
+    },
+    "unavailableTitle": "This room can’t be booked for these dates",
+    "pickOther": "Choose other dates",
+    "code": "Booking code",
+    "nights": "{count, plural, one {# night} other {# nights}}",
+    "guests": "{count, plural, one {# guest} other {# guests}}",
+    "times": "Check-in from {checkIn} · check-out by {checkOut}",
+    "total": "Total",
+    "avgNight": "about {amount} a night",
+    "totalNote": "Prices in tögrög (MNT), taxes included.",
+    "policyTitle": "Cancellation",
+    "freeUntil": "Full refund if you cancel before {date}.",
+    "partUntil": "{percent}% refund if you cancel before {date}.",
+    "noRefundNow": "No refund if you cancel.",
+    "checkoutTitle": "Pay for your booking",
+    "bookingTitle": "Your booking",
+    "holdLeft": "Room held for {time}",
+    "confirming": "Confirming your payment…",
+    "payError": {
+      "provider": "The payment service didn’t respond. Try again in a moment.",
+      "expired": "Your hold has ended. Start a new booking.",
+      "notPayable": "This booking can no longer be paid.",
+      "unavailable": "This payment method isn’t available.",
+      "notFound": "Booking not found."
+    },
+    "noProviders": "Online payment isn’t set up on this server yet. Your room stays held until the timer runs out.",
+    "payWith": "How would you like to pay?",
+    "qpay": "QPay",
+    "qpayHint": "Any Mongolian bank app",
+    "card": "Card, Alipay or WeChat Pay",
+    "cardHint": "Secure checkout by Stripe",
+    "redirecting": "Taking you to secure checkout…",
+    "scan": "Scan with your bank app",
+    "orOpen": "Or open your bank app:",
+    "shortLink": "Open the QPay link",
+    "waiting": "Waiting for your payment…",
+    "secure": "Payments are handled by QPay and Stripe. GERSTAY never sees your card details.",
+    "cancelHold": "Cancel this booking",
+    "cancelHoldConfirm": "Release the room and cancel?",
+    "keep": "Keep it",
+    "confirmedTitle": "You’re booked!",
+    "confirmedBody": "We’ve sent the confirmation to {email}. Show your booking code when you arrive.",
+    "viewTrip": "View your trip",
+    "expiredTitle": "Your hold has ended",
+    "expiredBody": "The room was released because payment didn’t arrive in time. If it’s still free, you can book again.",
+    "bookAgain": "Book again",
+    "cancelledTitle": "This booking is cancelled",
+    "unavailableBody": "Your payment arrived after the hold ended and the room had been taken. We’ve refunded {amount} in full.",
+    "dates": "Dates",
+    "room": "Room",
+    "guestsLabel": "Guests",
+    "timesLabel": "Check-in / out",
+    "address": "Address",
+    "guestName": "Guest",
+    "contact": "Contact",
+    "requestsLabel": "Special requests",
+    "payment": "Payment",
+    "paidWith": "Paid with {provider} on {date}",
+    "providers": {
+      "qpay": "QPay",
+      "stripe": "card (Stripe)"
+    },
+    "notPaid": "Not paid",
+    "refundLabel": "Refund",
+    "refunded": "{amount} refunded",
+    "refundPending": "{amount} on its way. Banks usually take 5–10 days.",
+    "refundFailed": "The refund didn’t go through automatically. Our team will contact you.",
+    "cancelledLabel": "Cancelled",
+    "cancelledBy": {
+      "guest": {
+        "guest": "By you",
+        "host": "By the host",
+        "unavailable": "The room was taken before payment arrived"
+      },
+      "host": {
+        "guest": "By the guest",
+        "host": "By you",
+        "unavailable": "Payment arrived after the hold ended"
+      }
+    },
+    "tripTitle": "Trip details",
+    "awaitingPayment": "This booking isn’t paid yet. Your room is held for a few more minutes.",
+    "completePayment": "Complete payment",
+    "viewStay": "View the stay",
+    "cancelTitle": "Cancel booking",
+    "cancelRefund": "Cancel before {date} and get {amount} back ({percent}%).",
+    "cancelNoRefund": "If you cancel now, no refund is due.",
+    "cancelButton": "Cancel booking",
+    "cancelConfirm": "Yes, cancel",
+    "cancelSure": "Are you sure? This can’t be undone.",
+    "cancelErrors": {
+      "notFound": "Booking not found.",
+      "notCancellable": "This booking can’t be cancelled.",
+      "tooLate": "Bookings can’t be cancelled after arrival."
+    }
+  },
+  "Email": {
+    "code": "Booking code",
+    "stay": "Stay",
+    "room": "Room",
+    "dates": "Dates",
+    "nights": "{count, plural, one {# night} other {# nights}}",
+    "guests": "Guests",
+    "times": "Check-in / out",
+    "timesValue": "from {checkIn} / by {checkOut}",
+    "paid": "Paid",
+    "policy": "Cancellation",
+    "refund": "Refund",
+    "guest": "Guest",
+    "contact": "Contact",
+    "requests": "Special requests",
+    "total": "Total",
+    "footer": "GERSTAY · Stays and journeys across the Land of the Eternal Blue Sky. You’re getting this email because of a booking on GERSTAY.",
+    "confirmed": {
+      "subject": "Booking confirmed: {stay}",
+      "heading": "You’re going to {stay}!",
+      "intro": "Your booking is confirmed and paid. Show the booking code below when you arrive.",
+      "cta": "View your trip"
+    },
+    "unavailable": {
+      "subject": "We couldn’t confirm your booking",
+      "heading": "Your booking couldn’t be confirmed",
+      "intro": "Your payment for {stay} arrived after the hold ended, and the room had been taken. We’ve refunded {amount} in full.",
+      "cta": "Find other dates"
+    },
+    "cancelled": {
+      "subject": "Booking cancelled: {stay}",
+      "heading": "Your booking is cancelled",
+      "byGuest": "You cancelled booking {code}.",
+      "byHost": "{stay} had to cancel booking {code}. We’re sorry for the trouble.",
+      "refundNote": "A refund of {amount} is on its way. Banks usually take 5–10 days.",
+      "noRefund": "No refund is due under the property’s cancellation policy.",
+      "cta": "View booking"
+    },
+    "host": {
+      "cta": "Open bookings",
+      "newSubject": "New booking: {stay} ({code})",
+      "newHeading": "You have a new booking",
+      "newIntro": "{guest} booked {stay}. The room is blocked in your calendar.",
+      "cancelledSubject": "Booking cancelled: {code}",
+      "cancelledHeading": "A booking was cancelled",
+      "cancelledByGuest": "{guest} cancelled booking {code}. The room is open again in your calendar.",
+      "cancelledByHost": "You cancelled booking {code}. The guest is refunded in full."
     }
   }
 }

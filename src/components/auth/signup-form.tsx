@@ -5,18 +5,21 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FormAlert, Input } from "@/components/ui/field";
-import { useRouter } from "@/i18n/navigation";
+import { getPathname } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
-import { authErrorKey, type AuthErrorKey } from "./auth-errors";
+import { useHydrated } from "@/lib/use-hydrated";
+import { locales } from "@/i18n/routing";
+import { authErrorKey, safeNextPath, type AuthErrorKey } from "./auth-errors";
 import { GoogleButton } from "./google-button";
 import { PasswordInput } from "./password-input";
 
 export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
   const t = useTranslations("Auth");
   const locale = useLocale();
-  const router = useRouter();
   const [error, setError] = useState<AuthErrorKey | null>(null);
   const [pending, setPending] = useState(false);
+  // Until hydration the form would submit natively (credentials in a URL).
+  const hydrated = useHydrated();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -34,14 +37,16 @@ export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
       setPending(false);
       return;
     }
-    router.replace("/tourist");
-    router.refresh();
+    // Signing up from a booking step returns there (same rule as login).
+    const next = safeNextPath(new URLSearchParams(window.location.search).get("next"), locales);
+    // Full page load so no signed-out prefetch is reused (see LoginForm).
+    window.location.assign(getPathname({ href: next ?? "/tourist", locale }));
   }
 
   return (
     <>
       {googleEnabled && <GoogleButton />}
-      <form onSubmit={onSubmit} className="space-y-5">
+      <form method="post" onSubmit={onSubmit} className="space-y-5">
         {error && <FormAlert>{t(`errors.${error}`)}</FormAlert>}
         <Field label={t("name")} htmlFor="name">
           <Input id="name" name="name" autoComplete="name" required minLength={2} maxLength={80} />
@@ -60,7 +65,7 @@ export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
             aria-describedby="password-hint"
           />
         </Field>
-        <Button type="submit" size="lg" className="w-full" disabled={pending} aria-busy={pending}>
+        <Button type="submit" size="lg" className="w-full" disabled={pending || !hydrated} aria-busy={pending}>
           <UserPlus aria-hidden />
           {pending ? t("creatingAccount") : t("createAccount")}
         </Button>

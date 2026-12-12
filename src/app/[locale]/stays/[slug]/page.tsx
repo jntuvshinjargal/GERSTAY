@@ -319,6 +319,9 @@ async function StayContent({ params, searchParams }: Props) {
                     key={room.id}
                     room={room}
                     quote={quoteFor.get(room.id)}
+                    reserveHref={
+                      dated && !stay.isPreview ? bookHref(stay.slug, room.id, f.checkIn!, f.checkOut!, f.guests) : undefined
+                    }
                     nights={f.nights}
                     guests={f.guests}
                     beds={room.beds.map((b) => `${b.count} × ${bedT(b.type as "single")}`).join(" · ")}
@@ -561,10 +564,22 @@ async function StayContent({ params, searchParams }: Props) {
               </p>
             )}
 
-            <button type="button" disabled className={cn(buttonVariants({ variant: "accent", size: "lg" }), "mt-4 w-full")}>
-              {t("reserve")}
-            </button>
-            <p className="mt-2 text-center text-xs text-muted">{t("bookingSoon")}</p>
+            {bestQuote && !stay.isPreview ? (
+              <Link
+                href={bookHref(stay.slug, bestQuote.roomId, f.checkIn!, f.checkOut!, f.guests)}
+                className={cn(buttonVariants({ variant: "accent", size: "lg" }), "mt-4 w-full")}
+                data-testid="reserve-best"
+              >
+                {t("reserve")}
+              </Link>
+            ) : (
+              <>
+                <button type="button" disabled className={cn(buttonVariants({ variant: "accent", size: "lg" }), "mt-4 w-full")}>
+                  {t("reserve")}
+                </button>
+                {!dated && <p className="mt-2 text-center text-xs text-muted">{t("pickDatesToReserve")}</p>}
+              </>
+            )}
           </div>
 
           <div className="rounded-2xl border border-border bg-surface p-5">
@@ -612,9 +627,13 @@ function Fact({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
   );
 }
 
+const bookHref = (slug: string, room: string, checkIn: string, checkOut: string, guests: number) =>
+  `/book/${slug}?${new URLSearchParams({ room, checkIn, checkOut, guests: String(guests) })}`;
+
 function RoomCard({
   room,
   quote,
+  reserveHref,
   nights,
   guests,
   beds,
@@ -623,6 +642,7 @@ function RoomCard({
 }: {
   room: StayDetail["rooms"][number];
   quote: RoomQuote | undefined;
+  reserveHref?: string;
   nights: number | null;
   guests: number;
   beds: string;
@@ -667,6 +687,11 @@ function RoomCard({
               )}
               {quote.unitsLeft - quote.unitsNeeded < 3 && (
                 <p className="mt-1 text-xs font-medium text-accent">{t("unitsLeft", { count: quote.unitsLeft })}</p>
+              )}
+              {reserveHref && (
+                <Link href={reserveHref} className={cn(buttonVariants({ variant: "primary", size: "sm" }), "mt-3")}>
+                  {t("reserveRoom")}
+                </Link>
               )}
             </>
           ) : (

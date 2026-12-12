@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { KeepNextLink } from "@/components/auth/keep-next-link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
 import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
-import { Link } from "@/i18n/navigation";
 import { isGoogleAuthEnabled } from "@/server/auth";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("login") };
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: PageProps<"/[locale]/login">) {
   const t = await getTranslations("Auth");
   return (
     <AuthShell
@@ -21,15 +21,15 @@ export default async function LoginPage() {
       footer={
         <>
           {t("noAccount")}{" "}
-          <Link href="/signup" className="font-semibold text-primary hover:underline">
+          <KeepNextLink href="/signup" className="font-semibold text-primary hover:underline">
             {t("signupLink")}
-          </Link>
+          </KeepNextLink>
         </>
       }
     >
       <LoginForm googleEnabled={isGoogleAuthEnabled()} />
       <Suspense fallback={null}>
-        <RedirectIfSignedIn />
+        <RedirectIfSignedIn searchParams={searchParams} />
       </Suspense>
     </AuthShell>
   );

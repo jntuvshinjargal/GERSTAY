@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "start:test": "OPEN_METEO_URL=http://127.0.0.1:4010 next start",
+    "start:test": "set -a && . ./tests/e2e/sandbox.env && set +a && OPEN_METEO_URL=http://127.0.0.1:4010 next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "i18n:check": "tsx scripts/check-messages.ts",
@@ -19,7 +19,11 @@
     "test:smoke": "node tests/e2e/auth-smoke.cjs",
     "test:listings": "node tests/e2e/listing-flow.cjs",
     "test:discovery": "node tests/e2e/discovery.cjs",
-    "test:explore": "node tests/e2e/explore.cjs"
+    "test:explore": "node tests/e2e/explore.cjs",
+    "dev:payments": "set -a && . ./tests/e2e/sandbox.env && set +a && next dev",
+    "payments:sandbox": "node tests/e2e/fixtures/payments.cjs",
+    "test:booking": "node tests/e2e/booking.cjs",
+    "test:holds": "tsx --conditions=react-server tests/holds.ts"
   },
   "dependencies": {
     "better-auth": "^1.7.30",
@@ -32,15 +36,18 @@
     "next-intl": "^4.17.2",
     "next-themes": "^0.4.6",
     "postgres": "^4.3.0",
+    "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "stripe": "^23.3.0",
     "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "^18.0.10",

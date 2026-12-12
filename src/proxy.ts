@@ -5,8 +5,8 @@ import { locales, routing } from "./i18n/routing";
 
 const intl = createMiddleware(routing);
 
-// /{locale}/tourist, /{locale}/owner and /{locale}/admin require a session.
-const protectedPath = new RegExp(`^/(${locales.join("|")})/(tourist|owner|admin)(/|$)`);
+// Dashboards and the booking steps require a session.
+const protectedPath = new RegExp(`^/(${locales.join("|")})/(tourist|owner|admin|book|checkout)(/|$)`);
 
 export default function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

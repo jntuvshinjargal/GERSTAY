@@ -17,7 +17,7 @@ export function TripList({ trips }: { trips: Trip[] }) {
       {trips.map((trip) => (
         <li key={trip.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4">
           <div className="min-w-0 flex-1">
-            <Link href={`/stays/${trip.slug}`} className="font-semibold hover:text-primary">
+            <Link href={`/tourist/trips/${trip.code}`} className="font-semibold hover:text-primary">
               {trip.name}
             </Link>
             <p className="mt-0.5 text-sm text-muted">

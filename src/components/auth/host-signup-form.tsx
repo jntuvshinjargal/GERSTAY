@@ -5,8 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FormAlert, Input } from "@/components/ui/field";
-import { useRouter } from "@/i18n/navigation";
+import { getPathname } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { becomeHost } from "@/server/actions/host";
 import { authErrorKey, type AuthErrorKey } from "./auth-errors";
 import { PasswordInput } from "./password-input";
@@ -20,10 +21,11 @@ type ErrorKey = AuthErrorKey | "hostInvalid";
 export function HostSignupForm({ signedInAs }: { signedInAs: { name: string; email: string } | null }) {
   const t = useTranslations("Auth");
   const locale = useLocale();
-  const router = useRouter();
   const [error, setError] = useState<ErrorKey | null>(null);
   const [invalid, setInvalid] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
+  // Until hydration the form would submit natively (credentials in a URL).
+  const hydrated = useHydrated();
   // Becomes true once the account exists, so a retry only resubmits the business step.
   const [accountReady, setAccountReady] = useState(Boolean(signedInAs));
 
@@ -60,12 +62,12 @@ export function HostSignupForm({ signedInAs }: { signedInAs: { name: string; ema
       setPending(false);
       return;
     }
-    router.replace("/owner");
-    router.refresh();
+    // Full page load so no signed-out prefetch is reused (see LoginForm).
+    window.location.assign(getPathname({ href: "/owner", locale }));
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form method="post" onSubmit={onSubmit} className="space-y-5">
       {error && <FormAlert>{t(`errors.${error}`)}</FormAlert>}
 
       {accountReady ? (
@@ -117,7 +119,7 @@ export function HostSignupForm({ signedInAs }: { signedInAs: { name: string; ema
         </div>
       </fieldset>
 
-      <Button type="submit" variant="accent" size="lg" className="w-full" disabled={pending} aria-busy={pending}>
+      <Button type="submit" variant="accent" size="lg" className="w-full" disabled={pending || !hydrated} aria-busy={pending}>
         <Building2 aria-hidden />
         {pending ? t("creatingAccount") : accountReady ? t("becomeHost") : t("createHostAccount")}
       </Button>
