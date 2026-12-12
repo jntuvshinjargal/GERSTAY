@@ -1,0 +1,259 @@
+@import "tailwindcss";
+
+/* Dark mode follows the `.dark` class that next-themes sets on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ───────────────────────── Design tokens ─────────────────────────
+   "Twilight over the lake": lake blues lead, with sunset coral
+   and dusk lavender as accents. Colours are given as hex so they
+   match docs/ARCHITECTURE.md §7.1. */
+:root {
+  --background: #f4f8fb; /* mist */
+  --surface: #ffffff;
+  --surface-muted: #e9f1f7;
+  --foreground: #0e2033;
+  --muted: #5b6e82;
+  --border: #d9e4ee;
+
+  --primary: #1d6a96; /* lake blue */
+  --primary-strong: #13486a; /* deep water */
+  --primary-foreground: #ffffff;
+
+  --secondary: #7a6bb8; /* dusk lavender */
+  --secondary-foreground: #ffffff;
+
+  --accent: #f08a67; /* sunset coral, used as a background with dark text */
+  --accent-foreground: #0e2033;
+
+  --warm: #f5b46a; /* amber glow */
+  --ring: #1d6a96;
+
+  --hero-1: #13486a;
+  --hero-2: #1d6a96;
+  --hero-3: #7a6bb8;
+  --hero-4: #f08a67;
+
+  --shadow-color: 210 40% 20%;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0a1524; /* night lake */
+  --surface: #11223a;
+  --surface-muted: #162b47;
+  --foreground: #e4edf5;
+  --muted: #93a7bc;
+  --border: #1f3450;
+
+  --primary: #5aaee0;
+  --primary-strong: #8ccbf0;
+  --primary-foreground: #06121f;
+
+  --secondary: #a99be0;
+  --secondary-foreground: #0a1524;
+
+  --accent: #ff9e7d;
+  --accent-foreground: #0a1524;
+
+  --warm: #f7c27f;
+  --ring: #5aaee0;
+
+  --hero-1: #0a1524;
+  --hero-2: #13355a;
+  --hero-3: #4b3f7a;
+  --hero-4: #c9684f;
+
+  --shadow-color: 215 60% 3%;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-warm: var(--warm);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-inter), var(--font-noto-sc), ui-sans-serif, system-ui,
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+
+  --shadow-soft: 0 1px 2px hsl(var(--shadow-color) / 0.06),
+    0 8px 24px -8px hsl(var(--shadow-color) / 0.18);
+  --shadow-lift: 0 2px 4px hsl(var(--shadow-color) / 0.08),
+    0 20px 40px -12px hsl(var(--shadow-color) / 0.28);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+@utility bg-twilight {
+  background-image: linear-gradient(
+    160deg,
+    var(--hero-1) 0%,
+    var(--hero-2) 42%,
+    var(--hero-3) 74%,
+    var(--hero-4) 100%
+  );
+}
+
+@utility text-twilight {
+  background-image: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Chevron for native <select>s (works on light and dark surfaces). */
+@utility select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8ea3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Diagonal hatching for unavailable (off-season) calendar nights. */
+@utility bg-stripes {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--color-muted) 14%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+}
+
+/* ── Maps ─────────────────────────────────────────────────────────── */
+.map-pin {
+  cursor: pointer;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  padding: 0.25rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px -4px hsl(var(--shadow-color) / 0.35);
+  transition: transform 150ms, background-color 150ms, color 150ms;
+}
+.map-pin:hover,
+.map-pin:focus-visible,
+.map-pin[data-active] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  transform: scale(1.08);
+  outline: none;
+}
+.map-popup a {
+  font-weight: 600;
+  color: var(--foreground);
+}
+.map-popup a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.map-popup p {
+  margin-top: 0.25rem;
+  color: var(--muted);
+}
+.maplibregl-popup-content {
+  border-radius: 0.875rem;
+  background: var(--surface);
+  color: var(--foreground);
+  padding: 0.75rem 2rem 0.75rem 0.875rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  box-shadow: 0 12px 32px -12px hsl(var(--shadow-color) / 0.45);
+}
+.maplibregl-popup-tip {
+  border-top-color: var(--surface) !important;
+  border-bottom-color: var(--surface) !important;
+}
+.maplibregl-popup-close-button {
+  right: 0.375rem;
+  top: 0.375rem;
+  font-size: 1.125rem;
+  color: var(--muted);
+}
+.dark .maplibregl-ctrl-group {
+  background: var(--surface);
+}
+.dark .maplibregl-ctrl-group button + button {
+  border-top-color: var(--border);
+}
+.dark .maplibregl-ctrl button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+.dark .maplibregl-ctrl-attrib {
+  background: color-mix(in oklab, var(--surface) 80%, transparent);
+  color: var(--muted);
+}
+.dark .maplibregl-ctrl-attrib a {
+  color: var(--muted);
+}
+.map-home {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px 9999px 9999px 0;
+  transform: rotate(-45deg) translate(0.35rem, -0.35rem);
+  background: var(--accent);
+  border: 3px solid var(--surface);
+  box-shadow: 0 6px 16px -6px hsl(var(--shadow-color) / 0.5);
+}
+.map-spot {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  pointer-events: none;
+}
+.map-spot::before {
+  content: "";
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--secondary);
+  border: 2px solid var(--surface);
+}
+.map-spot span {
+  border-radius: 0.375rem;
+  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  padding: 0.0625rem 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--foreground);
+  white-space: nowrap;
+}
