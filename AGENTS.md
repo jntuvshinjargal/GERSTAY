@@ -33,4 +33,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Search state lives in the URL. Parse it with `parseSearchParams` and build links with `toSearchQuery` (`src/lib/search/params.ts`). Keep `searchStays` (list) and `getRoomQuotes` (stay page) in agreement on what is bookable.
 - MapLibre code must only run in the browser: import map components through their `*-lazy.tsx` wrappers (`next/dynamic`, `ssr: false`). Headless Chromium needs `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` for WebGL (see `tests/e2e/discovery.cjs`).
 - Reading the clock (`new Date()`, `todayInMongolia()`) in a page is only allowed after request-time data such as `await searchParams`, or the prerender fails.
-- `npm run test:smoke` (auth), `npm run test:listings` (listing editor and admin) and `npm run test:discovery` (search and stay pages) run against a running, freshly seeded server. Each signs in several times. The login limit is 5/min, so leave a minute between them.
+- `npm run test:smoke` (auth), `npm run test:listings` (listing editor and admin), `npm run test:discovery` (search and stay pages) and `npm run test:explore` (explore and weather; needs `npm run start:test`) run against a running, freshly seeded server. The first three sign in several times. The login limit is 5/min, so leave a minute between them.
+- Functions with `"use cache"` must not throw for expected failures (errors are serialized): return `{ ok: false }` and pick a short `cacheLife` for it, as `fetchForecast` does in `src/server/weather/index.ts`.
+- Never log or store visitor coordinates. Round them with `coarse()` / `roundCoord()` (2 decimals) before they reach a URL or an outside API.
+- Grids that switch to columns at `lg:` need `grid-cols-[minmax(0,1fr)]` on mobile, or wide children (the forecast strip, maps) stretch the page sideways.
+

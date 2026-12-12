@@ -10,6 +10,7 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as s from "../src/server/db/schema";
+import { importOsmSpots } from "./osm-spots";
 import { amenitySeed, propertySeed, reviewSnippets, spotSeed } from "./seed-data";
 
 config({ path: [".env.local", ".env"], quiet: true });
@@ -227,6 +228,10 @@ async function main() {
           })),
         );
       }
+
+      // ── OpenStreetMap spots (scripts/data/osm-spots.json) ──
+      // Curated spots above win; OSM duplicates of them are skipped.
+      await importOsmSpots(tx);
 
       // ── Demo FX rates (illustrative values, not live) ──────
       await tx.execute(sql`

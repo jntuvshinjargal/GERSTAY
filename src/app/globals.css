@@ -257,3 +257,35 @@
   color: var(--foreground);
   white-space: nowrap;
 }
+.map-spot-button {
+  pointer-events: auto;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.map-spot-button:hover span,
+.map-spot-button:focus-visible span {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+.map-spot-quiet span {
+  display: none;
+}
+.map-spot-quiet:hover span,
+.map-spot-quiet:focus-visible span {
+  display: inline;
+}
+.map-spot-active::before {
+  width: 1rem;
+  height: 1rem;
+  background: var(--accent);
+}
+.map-you {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--primary) 25%, transparent);
+}

@@ -326,6 +326,14 @@ Cancellation applies the property's policy, issues a refund through the provider
 4. Map with pins for stays (with price) and spots (with category icon), a weather card, and "stays near this spot" when a spot is selected.
 5. Privacy: coordinates are rounded before caching and logging. Precise location is never saved unless the user saves a place.
 
+**As built (phase 5):**
+- **Server-rendered, URL-driven.** Instead of client calls to `/api/nearby` and `/api/weather`, `/explore` is a server page that reads the URL (`src/lib/explore/params.ts`): `near=lat,lng` (rounded to 2 decimals, about 1 km), `spot=<uuid>`, `aimag=<code>` (province centre), `radius` (50, 100, 200 or 400 km; default 200) and `locate=1` (ask for the location on arrival, used by the home page's *Near me*). Results are shareable, work with the back button, and need no extra API surface. Route handlers can be added later for a mobile app.
+- **Location.** *Use my location* calls `getCurrentPosition` (high accuracy off, 10 s timeout, positions up to 10 min old reused) and navigates to the rounded point. Refused, unsupported and failed lookups each get a message, and the page stays usable. There is no IP or geocoding fallback yet: the overview offers featured spots and a province picker instead. Coordinates are never stored or logged, and only rounded points reach Open-Meteo.
+- **Nearby queries** (`src/server/queries/explore.ts`, PostGIS `ST_DWithin` on geography): spots within the radius, nearest first (24 max), and stays within the radius (12 max). When no stay is in range, the 4 closest are shown with a notice. A selected spot shows its description, best season and an OpenStreetMap link, *Stays near this spot*, and other places nearby.
+- **Weather** (`src/server/weather`, `src/components/weather/weather-card.tsx`). One Open-Meteo forecast call per rounded point (current conditions, 24 hours, 7 days, sunrise/sunset, `timezone=auto`), validated with zod and cached with `"use cache"` (`cacheLife` 30 min; failures for 1 min, returned as `{ ok: false }` because cached functions can't throw). The card shows the current temperature, feels-like, wind, humidity, sun times, a 3-hourly strip, a 7-day list and an advisory when thunderstorms, heavy rain or snow, or wind of 45 km/h or more are forecast within 3 days. An outage renders "forecast unavailable" in the card only. It appears on explore pages and in each stay page's location section. In-process caching stands in for Redis until phase 8.
+- **Spots.** 11 curated spots (seed) plus optional OpenStreetMap data: `npm run spots:fetch` runs one Overpass query for named peaks and volcanoes, waterfalls, hot springs, viewpoints, lakes, dunes, historic sites, monasteries and protected areas in Mongolia (major features filtered by Wikidata tags) and writes `scripts/data/osm-spots.json`. `db:seed` imports it, skipping features within a category-specific distance of a curated spot (for example 25 km for lakes, 3 km for waterfalls) and upserting on `(source, external_id)`. Names come from `name:en`/`int_name`, `name:mn` and `name:zh`. OSM spots carry the ODbL credit on the explore page. Wikidata descriptions are not fetched yet.
+- **Tests.** `tests/e2e/explore.cjs` runs against `npm run start:test`, which points `OPEN_METEO_URL` at a local stand-in (`tests/e2e/fixtures/open-meteo.cjs`) that returns fixed forecasts and a 503 for one point, so the suite never depends on the real API.
+
 ---
 
 ## 6. Roles, auth and dashboards
@@ -550,7 +558,7 @@ CRON_SECRET=...
 | **2. Auth and roles** ✅ | Tourist and owner sign-up/login, role guards, empty dashboards |
 | **3. Owner listings** ✅ | Listing wizard, per-language content, photo upload, room types, availability and rate calendar |
 | **4. Discovery** ✅ | Search with filters, map/list view, property detail page |
-| **5. Geo, spots and weather** | Explore page, geolocation and fallbacks, Overpass/Wikidata/curated spots, Open-Meteo widgets |
+| **5. Geo, spots and weather** ✅ | Explore page, geolocation and fallbacks, Overpass/Wikidata/curated spots, Open-Meteo widgets |
 | **6. Booking and payments** | Holds, checkout, Stripe test mode, QPay sandbox, webhooks, confirmation emails, cancellations and refunds |
 | **7. Post-stay** | Reviews, owner replies, KPIs, admin moderation |
 | **8. Hardening** | E2E tests, accessibility and performance pass, monitoring, deployment |

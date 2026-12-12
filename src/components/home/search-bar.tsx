@@ -136,7 +136,7 @@ export function SearchBar() {
         </Button>
       </form>
 
-      <Link href="/explore" className={cn(buttonVariants({ variant: "glass", size: "sm" }), "mt-4")}>
+      <Link href={{ pathname: "/explore", query: { locate: "1" } }} className={cn(buttonVariants({ variant: "glass", size: "sm" }), "mt-4")}>
         <LocateFixed aria-hidden />
         {t("nearMe")}
       </Link>

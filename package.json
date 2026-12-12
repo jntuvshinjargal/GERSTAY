@@ -6,17 +6,20 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:test": "OPEN_METEO_URL=http://127.0.0.1:4010 next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "i18n:check": "tsx scripts/check-messages.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "spots:fetch": "tsx scripts/osm-spots.ts",
     "db:studio": "drizzle-kit studio",
     "check": "npm run lint && npm run typecheck && npm run i18n:check",
     "test:smoke": "node tests/e2e/auth-smoke.cjs",
     "test:listings": "node tests/e2e/listing-flow.cjs",
-    "test:discovery": "node tests/e2e/discovery.cjs"
+    "test:discovery": "node tests/e2e/discovery.cjs",
+    "test:explore": "node tests/e2e/explore.cjs"
   },
   "dependencies": {
     "better-auth": "^1.7.30",

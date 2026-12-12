@@ -7,18 +7,11 @@ import {
   ChevronRight,
   Clock,
   Coffee,
-  Droplets,
   Eye,
   Flame,
   Footprints,
-  Landmark,
-  Binoculars,
-  Trees,
-  TreePine,
-  Wind,
   Map as MapIcon,
   MapPin,
-  Mountain,
   Plane,
   ShieldCheck,
   Shirt,
@@ -40,7 +33,9 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 import { PropertyCover } from "@/components/property/cover";
 import { FavoriteButton } from "@/components/stay/favorite-button";
+import { SpotIcon } from "@/components/explore/spot-icon";
 import { StayGallery } from "@/components/stay/gallery";
+import { WeatherCard, WeatherSkeleton } from "@/components/weather/weather-card";
 import { StayMapLazy } from "@/components/stay/stay-map-lazy";
 import { buttonVariants } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
@@ -106,19 +101,6 @@ const amenityIcons: Record<string, LucideIcon> = {
   plane: Plane,
   shirt: Shirt,
   users: Users,
-};
-
-const spotIcons: Record<string, LucideIcon> = {
-  lake: Waves,
-  mountain: Mountain,
-  waterfall: Droplets,
-  desert: Sun,
-  steppe: Wind,
-  forest: TreePine,
-  hot_spring: Thermometer,
-  historic: Landmark,
-  viewpoint: Binoculars,
-  national_park: Trees,
 };
 
 async function StayContent({ params, searchParams }: Props) {
@@ -296,7 +278,7 @@ async function StayContent({ params, searchParams }: Props) {
         )}
       </div>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-10">
           <Section title={t("about")}>
             {stay.text.shortDescription && (
@@ -404,11 +386,10 @@ async function StayContent({ params, searchParams }: Props) {
                 <h3 className="font-semibold">{t("nearby")}</h3>
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                   {spots.map((s) => {
-                    const SpotIcon = spotIcons[s.category] ?? Mountain;
                     return (
                       <li key={s.id} className="flex gap-3 rounded-xl border border-border bg-surface p-3">
                         <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary/15 text-secondary">
-                          <SpotIcon aria-hidden className="size-5" />
+                          <SpotIcon category={s.category} className="size-5" />
                         </span>
                         <div className="min-w-0">
                           <p lang={s.locale !== locale ? s.locale : undefined} className="font-medium">
@@ -428,6 +409,9 @@ async function StayContent({ params, searchParams }: Props) {
                 </ul>
               </div>
             )}
+            <Suspense fallback={<WeatherSkeleton className="mt-6" />}>
+              <WeatherCard lat={stay.lat} lng={stay.lng} title={t("weather")} className="mt-6" />
+            </Suspense>
           </Section>
 
           <Section title={t("reviews")} id="reviews">
@@ -710,7 +694,7 @@ function StaySkeleton() {
       <div className="h-4 w-40 animate-pulse rounded bg-surface-muted" />
       <div className="mt-4 h-10 w-2/3 animate-pulse rounded-lg bg-surface-muted" />
       <div className="mt-6 h-64 animate-pulse rounded-2xl bg-surface-muted sm:h-96" />
-      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-4">
           <div className="h-5 w-full animate-pulse rounded bg-surface-muted" />
           <div className="h-5 w-5/6 animate-pulse rounded bg-surface-muted" />

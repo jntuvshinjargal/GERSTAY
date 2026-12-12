@@ -105,21 +105,29 @@ export function createMap(
     }
   });
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+  // MapLibre only tracks window resizes. Containers also change size when a
+  // sidebar collapses or a lazy layout settles, which left the canvas covering
+  // part of the box.
+  const sizer = new ResizeObserver(() => map.resize());
+  sizer.observe(container);
+
   const remove = map.remove.bind(map);
   map.remove = () => {
     observer.disconnect();
+    sizer.disconnect();
     remove();
   };
   return map;
 }
 
 /** Fits the map to points, or to Mongolia when there are none. */
-export function fitPoints(map: maplibregl.Map, points: [number, number][], animate = false) {
+export function fitPoints(map: maplibregl.Map, points: [number, number][], animate = false, maxZoom = 9) {
   if (!points.length) {
     map.fitBounds(mongoliaBounds, { padding: 24, animate });
     return;
   }
   const bounds = new maplibregl.LngLatBounds(points[0], points[0]);
   for (const p of points) bounds.extend(p);
-  map.fitBounds(bounds, { padding: 64, maxZoom: 9, animate });
+  map.fitBounds(bounds, { padding: 64, maxZoom, animate });
 }
