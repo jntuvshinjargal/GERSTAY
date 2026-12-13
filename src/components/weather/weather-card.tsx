@@ -132,7 +132,12 @@ export async function WeatherCard({ lat, lng, title, className }: { lat: number;
 
       <div className="px-5 pt-4">
         <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">{t("next24")}</h4>
-        <ol className="mt-2 flex gap-1 overflow-x-auto pb-3">
+        {/* Scrolls sideways on narrow screens: focusable so keyboard users can scroll it too. */}
+        <ol
+          tabIndex={0}
+          aria-label={t("next24")}
+          className="mt-2 flex gap-1 overflow-x-auto rounded-xl pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
           {hourly
             .filter((_, i) => i % 3 === 0)
             .map((h) => (
