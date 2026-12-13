@@ -30,7 +30,11 @@ export const roleHome: Record<Role, "/tourist" | "/owner" | "/admin"> = {
  * Deduplicated per request.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  // Read the request first: while prerendering, this is where rendering stops,
+  // before the auth and database clients are created (a Docker build has no
+  // DATABASE_URL).
+  const requestHeaders = await headers();
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
   const u = session.user;
   return {
