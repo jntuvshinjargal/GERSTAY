@@ -1,6 +1,7 @@
 import "server-only";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { log } from "@/server/log";
 
 /**
  * Transactional email.
@@ -32,7 +33,7 @@ export async function sendEmail(email: Email): Promise<boolean> {
       return true;
     }
     if (process.env.NODE_ENV === "production" && !process.env.EMAIL_OUTBOX_DIR) {
-      console.warn(`[email] RESEND_API_KEY is not set; "${email.tag}" email not sent`);
+      log.warn("email.not_configured", { tag: email.tag });
       return false;
     }
     const dir = path.resolve(
@@ -43,7 +44,7 @@ export async function sendEmail(email: Email): Promise<boolean> {
     await writeFile(path.join(dir, name), JSON.stringify(email, null, 2));
     return true;
   } catch (e) {
-    console.error(`[email] "${email.tag}" failed:`, e instanceof Error ? e.message : e);
+    log.error("email.failed", { tag: email.tag, err: e instanceof Error ? e.message : String(e) });
     return false;
   }
 }
@@ -75,7 +76,7 @@ export function layout(opts: {
 <h1 style="margin:12px 0 0;font-size:22px;line-height:1.3">${esc(opts.heading)}</h1></td></tr>
 <tr><td style="padding:24px 28px">
 <p style="margin:0 0 16px;line-height:1.5">${esc(opts.intro)}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-top:1px solid #e3e9f0;border-bottom:1px solid #e3e9f0">${rows}</table>
+${rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-top:1px solid #e3e9f0;border-bottom:1px solid #e3e9f0">${rows}</table>` : ""}
 ${opts.note ? `<p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#5b6b82">${esc(opts.note)}</p>` : ""}
 ${opts.cta ? `<p style="margin:24px 0 0"><a href="${esc(opts.cta.href)}" style="display:inline-block;background:#1f6f9f;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:999px">${esc(opts.cta.label)}</a></p>` : ""}
 </td></tr>

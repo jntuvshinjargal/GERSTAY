@@ -61,7 +61,6 @@ export function Menu({
       <button
         ref={buttonRef}
         type="button"
-        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -77,6 +76,9 @@ export function Menu({
           triggerClassName,
         )}
       >
+        {/* The label goes in the content, not aria-label, so the spoken name
+            includes any visible text (e.g. "Language EN"; WCAG 2.5.3). */}
+        <span className="sr-only">{label} </span>
         {trigger}
       </button>
       {open && (

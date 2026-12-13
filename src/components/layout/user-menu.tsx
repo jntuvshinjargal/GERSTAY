@@ -56,11 +56,11 @@ export function UserMenu({ user }: { user: HeaderUser }) {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t("accountMenu")}
         onClick={() => setOpen((v) => !v)}
         className="flex items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3 text-sm font-medium shadow-soft transition-colors hover:border-primary/40"
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-twilight text-xs font-bold text-white">
+        <span className="sr-only">{t("accountMenu")} </span>
+        <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-twilight text-xs font-bold text-white">
           {initials(user.name)}
         </span>
         <span className="max-w-32 truncate">{user.name.split(" ")[0]}</span>

@@ -7,10 +7,13 @@ import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
 import { SignupForm } from "@/components/auth/signup-form";
 import { Link } from "@/i18n/navigation";
 import { isGoogleAuthEnabled } from "@/server/auth";
+import { locale as rootLocale } from "next/root-params";
+import { alternates } from "@/lib/seo";
+import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Pages");
-  return { title: t("signup") };
+  return { title: t("signup"), alternates: alternates("/signup", (await rootLocale()) as Locale) };
 }
 
 export default async function SignupPage({ searchParams }: PageProps<"/[locale]/signup">) {

@@ -2,7 +2,7 @@
 
 Book ger camps, lodges and hotels in Mongolia, then explore scenic spots and weather near you. The app is available in **English, Монгол and 中文**, with light and dark themes.
 
-The design (architecture, schema, APIs, roadmap) is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+The design (architecture, schema, APIs, roadmap) is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Running it in production (Docker image, configuration, payments, email, backups, monitoring) is in [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Status
 
@@ -15,9 +15,9 @@ The design (architecture, schema, APIs, roadmap) is in [`docs/ARCHITECTURE.md`](
 | 5. Geo, spots, weather | Explore page (near me via browser location, featured places, provinces, radius), nearby stays and scenic spots, 24-hour and 7-day Open-Meteo forecasts on explore and stay pages, OpenStreetMap spot importer | ✅ done |
 | 6. Booking and payments | Reserve → 15-minute hold → pay by QPay (QR and bank-app links) or Stripe Checkout (cards, Alipay, WeChat Pay); signed webhooks and polling; late-payment handling; confirmation and cancellation emails in the guest's and host's languages; guest cancellation with policy refunds, host cancellation with full refunds; trip and host booking pages | ✅ done |
 | 7. Post-stay | Reviews within 30 days of check-out (overall and sub-ratings), contact details held for moderation, public host replies, host reports, no-shows, review emails in 3 languages, host KPIs (revenue by month, occupancy, average rate, cancellation and reply rates), platform KPIs and the admin moderation queue | ✅ done |
-| 8. Hardening | Accessibility and performance pass, monitoring, deployment | planned |
+| 8. Hardening | Security headers and CSP, Redis-backed rate limits, password reset and email confirmation in 3 languages, structured logs with redaction, health checks, error pages, S3/R2 photo storage, sitemap, robots and hreflang, social cards, WCAG 2.1 AA audit (axe) and fixes, Lighthouse pass, Docker image, production Compose stack, CI | ✅ done |
 
-Pages that later phases will build (some dashboard sections) currently show a localized "Coming soon" page, so no link dead-ends.
+A few pages that are not written yet (About, Help, Privacy and some dashboard sections) show a localized "Coming soon" page, so no link dead-ends. They are kept out of search engines.
 
 ## Quick start
 
@@ -77,6 +77,10 @@ Book a stay as `traveller@example.com`, pick QPay and open *Sandbox bank (test)*
 | `npm run test:reviews` | Database test of review eligibility and windows, moderation, replies, reports, no-shows and the rating cache under concurrency |
 | `npm run test:e2e:reviews` | Browser test of writing, replying to, reporting and moderating reviews, no-shows, review emails and the KPI dashboards (run against `start:test`) |
 | `npm run test:explore` | Browser test of the explore page, geolocation, nearby stays and spots, and weather cards (run against `start:test`) |
+| `npm run test:hardening` | Unit tests for the rate limiter (Redis and memory), log redaction, start-up config checks, security headers and the S3 driver's signatures (needs Redis on `REDIS_URL`) |
+| `npm run test:e2e:hardening` | Browser test of security headers and CSP, health checks, robots and sitemap, page metadata, email confirmation, password reset and reset rate limits (run against `start:test`) |
+| `npm run test:a11y` | axe-core WCAG 2.1 A/AA audit of public pages and all three dashboards, in 3 languages, light, dark and phone size, plus a keyboard check (run against `start:test`) |
+| `npm run test:e2e:all` | Every browser and database suite in order, reseeding and pausing for the login limit between them (`SUITES="smoke a11y"` to pick) |
 | `npm run spots:fetch` | Download named scenic spots in Mongolia from OpenStreetMap (Overpass) into `scripts/data/osm-spots.json`; `db:seed` imports them |
 
 ## Project layout
@@ -93,7 +97,7 @@ src/server/db/          Drizzle client (lazy) + schema
 src/server/auth/        Better Auth config + session helpers (getCurrentUser, requireRole)
 src/server/actions/     Server Actions (each re-checks the session)
 src/server/queries/     read models used by pages
-src/server/storage/     media storage driver (local disk; S3/R2 later)
+src/server/storage/     media storage drivers: local disk, or S3/R2 (s3.ts, SigV4 signing)
 src/lib/listing/        listing zod schemas, slugs, season and date helpers (shared by forms and actions)
 src/components/listing/ the owner listing editor (details, content, photos, rooms, calendar)
 src/lib/search/         search URL parsing (params.ts) and place-name matching (places.ts)
@@ -110,10 +114,16 @@ src/server/booking/     holds, inventory counters, confirm, expire, cancel (core
 src/server/payments/    QPay v2 and Stripe Checkout providers, payment/refund service, callback tokens
 src/server/email/       email sender (Resend or outbox files) and booking emails
 src/components/booking/ reserve form, booking summary, checkout panel, cancel button
-src/app/api/            payment webhooks (stripe/webhook, qpay/callback), cron/bookings
+src/app/api/            payment webhooks (stripe/webhook, qpay/callback), cron/bookings, health
+src/server/log.ts       structured logger (JSON in production, secrets and contact details redacted)
+src/server/rate-limit.ts fixed-window limits in Redis, with an in-memory fallback
+src/lib/security-headers.ts  CSP and the other response headers (used by next.config.ts)
+src/instrumentation.ts  start-up config check and logging of request errors
 public/geo/             offline map data: Mongolia outline, lakes and rivers (Natural Earth)
 tests/e2e/              Playwright scripts (auth smoke, listing flow, discovery, explore, booking); fixtures/ holds the Open-Meteo and payment stand-ins
 tests/holds.ts          booking core test against the database (concurrency, expiry, refunds)
+tests/hardening.ts      unit tests for rate limits, redaction, config checks, headers, S3 signing
+Dockerfile, docker-compose.prod.yml, .github/workflows/ci.yml   production image, stack and CI
 src/proxy.ts            locale detection and redirects (Next 16's name for middleware)
 ```
 
@@ -139,3 +149,9 @@ src/proxy.ts            locale detection and redirects (Next 16's name for middl
 - **Hosts see paid bookings only.** Unpaid and lapsed holds stay out of the host's lists, pages and emails.
 - **Scheduled job.** Call `GET /api/cron/bookings` with `Authorization: Bearer $CRON_SECRET` every few minutes to release lapsed holds and mark finished stays completed. Every new hold releases lapsed ones first, so a missed run never blocks a booking; search may show the room as taken until the next run.
 - **Emails** go through Resend when `RESEND_API_KEY` is set and are written to `storage/outbox/` otherwise. Guests get them in the booking's language and hosts in their own; sending never fails a request.
+- **Logging.** Use `log.info/warn/error(event, fields)` from `src/server/log.ts` on the server, not `console`. Event names are dotted (`payment.check_failed`); keys that look like secrets or contact details are redacted. Request errors are logged with the same digest the error page shows.
+- **Rate limits.** Better Auth's own limits (sign-in, sign-up, reset) and the app's (`allow()` in `src/server/rate-limit.ts`: holds, reviews, review actions, photo uploads, reset emails per account) share Redis when `REDIS_URL` is set. Without Redis, or while it is down, each process counts in memory: limits never fail open.
+- **Security headers** come from `src/lib/security-headers.ts`. A new third-party host (tiles, fonts, analytics) must be added to the CSP there, or with `CSP_MAP_HOSTS`, or the browser blocks it; `npm run test:e2e:hardening` fails on any CSP violation.
+- **Accessibility.** `npm run test:a11y` must stay green. Give icon-only controls a label, keep visible text inside accessible names (WCAG 2.5.3: put an `sr-only` label in the content rather than an `aria-label` that drops the visible text), and use `text-secondary-ink`, not `text-secondary`, for small lavender text.
+- **Maps load late.** Map components are wrapped in `deferUntilVisible()` (`src/components/map/defer-until-visible.tsx`), so MapLibre (~1 MB) downloads only when a map is about to scroll into view; a map in a hidden pane never loads.
+

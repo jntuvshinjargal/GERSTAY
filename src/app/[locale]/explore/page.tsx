@@ -17,10 +17,12 @@ import { parseExploreParams, radiusOptions, type ExploreParams } from "@/lib/exp
 import { cn } from "@/lib/utils";
 import { getAimagOptions } from "@/server/queries/format";
 import { getFeaturedSpots, getOverview, getSpot, getSpotsNear, getStaysNear, type Spot, type SpotNear, type StayNear } from "@/server/queries/explore";
+import { locale as rootLocale } from "next/root-params";
+import { alternates } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Explore");
-  return { title: t("metaTitle"), description: t("metaDescription") };
+  return { title: t("metaTitle"), description: t("metaDescription"), alternates: alternates("/explore", (await rootLocale()) as Locale) };
 }
 
 // Everything depends on the starting point in the URL, so the page renders at
@@ -213,7 +215,7 @@ async function AroundPoint({
 
       <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          {spot && <p className="text-sm font-medium text-secondary">{categories(spot.category as "lake")}</p>}
+          {spot && <p className="text-sm font-medium text-secondary-ink">{categories(spot.category as "lake")}</p>}
           <h1 lang={spot && spot.locale !== locale ? spot.locale : undefined} className="text-3xl font-bold tracking-tight">
             {origin.kind === "you" ? t("nearYou") : t("around", { place: origin.label })}
           </h1>

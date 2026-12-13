@@ -454,7 +454,35 @@
       "tooManyAttempts": "尝试次数过多，请稍等一分钟后再试。",
       "generic": "出了点问题，请重试。",
       "hostInvalid": "请检查标出的经营信息。"
-    }
+    },
+    "forgotLink": "忘记密码？",
+    "forgotTitle": "重置密码",
+    "forgotSubtitle": "输入您账户的邮箱，我们会发送一个设置新密码的链接。",
+    "backToLogin": "返回登录",
+    "resetSent": "如果 {email} 已注册，重置链接正在发送中，一小时内有效。如果没有收到，请检查垃圾邮件文件夹。",
+    "sending": "正在发送…",
+    "sendResetLink": "发送重置链接",
+    "resetTitle": "设置新密码",
+    "resetSubtitle": "保存后，其他设备上的登录将全部退出。",
+    "newPassword": "新密码",
+    "confirmPassword": "再次输入新密码",
+    "setNewPassword": "保存新密码",
+    "saving": "正在保存…",
+    "resetDone": "密码已更改。请使用新密码登录。",
+    "requestNewLink": "重新获取链接",
+    "resetErrors": {
+      "expired": "此重置链接已过期或已被使用。",
+      "mismatch": "两次输入的密码不一致。"
+    },
+    "verifyTitle": "验证邮箱",
+    "verifyFailed": "此验证链接已过期或已被使用。您可以在个人中心重新发送。",
+    "verifyResendFromDashboard": "前往个人中心",
+    "verifyDone": "谢谢！您的邮箱已验证。",
+    "continue": "继续",
+    "verifyBanner": "请验证您的邮箱地址。我们已向 {email} 发送了链接。",
+    "verifySent": "已发送，请查收邮件。",
+    "verifyRetry": "发送失败，请重试",
+    "verifyResend": "重新发送链接"
   },
   "Dashboard": {
     "area": {
@@ -860,7 +888,8 @@
       "offSeason": "住宿在其中部分日期不营业。",
       "closed": "房东关闭了其中部分日期。",
       "soldOut": "这些日期的最后一间房刚刚被订走。请尝试其他日期或房型。",
-      "tooManyHolds": "您有 3 个未付款的预订。请先支付或取消其中一个。"
+      "tooManyHolds": "您有 3 个未付款的预订。请先支付或取消其中一个。",
+      "rateLimited": "尝试次数过多，请稍等一分钟后再试。"
     },
     "unavailableTitle": "该房间在这些日期无法预订",
     "pickOther": "选择其他日期",
@@ -1035,7 +1064,21 @@
     "rating": "评分",
     "review": "评价",
     "yourReview": "您的评价",
-    "hostReply": "房东回复"
+    "hostReply": "房东回复",
+    "resetPassword": {
+      "subject": "重置您的 GERSTAY 密码",
+      "heading": "重置密码",
+      "intro": "{name}，您好！我们收到了重置您 GERSTAY 账户密码的请求。",
+      "note": "链接一小时内有效。如果这不是您本人的操作，请忽略此邮件，您的密码不会改变。",
+      "cta": "设置新密码"
+    },
+    "verifyEmail": {
+      "subject": "验证您的 GERSTAY 邮箱",
+      "heading": "验证邮箱",
+      "intro": "{name}，您好！欢迎加入 GERSTAY。请确认这是您的邮箱地址。",
+      "note": "链接 24 小时内有效。如果您没有注册账户，请忽略此邮件。",
+      "cta": "验证邮箱"
+    }
   },
   "Reviews": {
     "starLabel": {
@@ -1065,7 +1108,8 @@
       "tooEarly": "入住结束后才能评价。",
       "tooLate": "此次入住的评价期限已过。",
       "alreadyReviewed": "您已评价过此次入住。",
-      "invalid": "请检查您的评分和文字。"
+      "invalid": "请检查您的评分和文字。",
+      "rateLimited": "尝试次数过多，请稍等一分钟后再试。"
     },
     "you": "您",
     "ratedOutOf": "评分 {rating}/5",
@@ -1103,7 +1147,8 @@
       "invalid": "请检查填写内容。选择“其他”时请简要说明。",
       "alreadyReported": "该评价已被举报。",
       "notAllowed": "现在无法将此预订标记为未入住。",
-      "reviewed": "客人已评价此次入住。"
+      "reviewed": "客人已评价此次入住。",
+      "rateLimited": "尝试次数过多，请稍等一分钟后再试。"
     },
     "thanks": "谢谢！您的评价已发布。",
     "thanksPending": "谢谢！我们的团队审核后，您的评价将会发布。",
@@ -1203,5 +1248,12 @@
     "reviewQueue": "待审核评价",
     "platformRating": "平均评分 {rating}",
     "platformRevenueTitle": "平台收入"
+  },
+  "ErrorPage": {
+    "title": "出了点问题",
+    "body": "无法加载此页面，请稍后重试。",
+    "reference": "参考编号：",
+    "retry": "重试",
+    "home": "返回首页"
   }
 }

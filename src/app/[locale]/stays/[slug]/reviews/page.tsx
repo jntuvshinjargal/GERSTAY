@@ -10,6 +10,7 @@ import type { Locale } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { getCurrentUser } from "@/server/auth/session";
 import { getStay, getStayReviews } from "@/server/queries/stay";
+import { alternates } from "@/lib/seo";
 
 type Props = PageProps<"/[locale]/stays/[slug]/reviews">;
 const PAGE_SIZE = 20;
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const stay = await getStay(slug, locale as Locale, null);
   if (!stay) return { title: (await getTranslations("NotFound"))("title") };
   const t = await getTranslations("Stay");
-  return { title: `${t("reviews")} · ${stay.text.name}` };
+  return { title: `${t("reviews")} · ${stay.text.name}`, alternates: alternates(`/stays/${slug}/reviews`, locale as Locale) };
 }
 
 export default function StayReviewsPage(props: Props) {

@@ -31,6 +31,7 @@ export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
       email: String(form.get("email")).trim(),
       password: String(form.get("password")),
       preferredLocale: locale,
+      callbackURL: getPathname({ href: "/verify-email", locale }),
     });
     if (error) {
       setError(authErrorKey(error));

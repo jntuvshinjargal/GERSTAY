@@ -35,6 +35,7 @@ import {
 import { localToday, point } from "@/server/db/sql";
 import { getEditableProperty, getListingChecklist, type EditableProperty } from "@/server/queries/listings";
 import { getStorage, keyFromUrl } from "@/server/storage";
+import { log } from "@/server/log";
 
 // Every action re-checks the session and ownership: Server Actions are public
 // HTTP endpoints, whatever the UI shows. Ids from the client are validated
@@ -98,7 +99,7 @@ export async function createListing(_prev: ActionResult | null, formData: FormDa
       });
     } catch (err) {
       if (!isUniqueViolation(err)) {
-        console.error("[createListing]", err);
+        log.error("listing.create_failed", { err });
         return fail("server");
       }
     }
@@ -147,7 +148,7 @@ export async function updateDetails(propertyId: string, _prev: ActionResult | nu
       }
     });
   } catch (err) {
-    console.error("[updateDetails]", err);
+    log.error("listing.update_details_failed", { err });
     return fail("server");
   }
   touch();
@@ -192,7 +193,7 @@ export async function updateContent(
     }
     await db.execute(sql`UPDATE properties SET updated_at = now() WHERE id = ${propertyId}`);
   } catch (err) {
-    console.error("[updateContent]", err);
+    log.error("listing.update_content_failed", { err });
     return fail("server");
   }
   touch();
@@ -218,7 +219,7 @@ export async function deletePhoto(propertyId: string, photoId: string): Promise<
                   ORDER BY sort_order, id LIMIT 1)`);
   }
   const key = keyFromUrl(photo.url);
-  if (key) await getStorage().delete(key).catch((err) => console.error("[deletePhoto] storage", err));
+  if (key) await getStorage().delete(key).catch((err) => log.error("listing.photo_delete_failed", { key, err }));
   touch();
   return { ok: true };
 }
@@ -350,7 +351,7 @@ export async function saveRoom(
     });
     if (result) return result;
   } catch (err) {
-    console.error("[saveRoom]", err);
+    log.error("listing.save_room_failed", { err });
     return fail("server");
   }
   touch();
@@ -430,7 +431,7 @@ export async function updateCalendar(
       FROM generate_series(${from}::date, ${to}::date, interval '1 day') AS d
       ON CONFLICT (room_type_id, date) DO UPDATE SET ${set}`);
   } catch (err) {
-    console.error("[updateCalendar]", err);
+    log.error("listing.update_calendar_failed", { err });
     return fail("server");
   }
   touch();

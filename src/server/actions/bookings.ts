@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { allow } from "@/server/rate-limit";
 import { getCurrentUser } from "@/server/auth/session";
 import { createHold, releaseExpiredHolds, type HoldError } from "@/server/booking/core";
 import { cancelAndRefund, enabledProviders, startPayment, syncBookingPayments } from "@/server/payments/service";
@@ -40,7 +41,7 @@ const holdSchema = z.object({
 });
 
 export type HoldFormState = {
-  error?: HoldError | "signIn" | "invalid";
+  error?: HoldError | "signIn" | "invalid" | "rateLimited";
   fields?: Partial<Record<"name" | "email" | "phone" | "requests", "invalid">>;
   /** What was typed, so the form keeps it (React resets the form after an action). */
   values?: Record<"name" | "email" | "phone" | "requests", string>;
@@ -63,6 +64,7 @@ export async function reserveAction(_prev: HoldFormState, form: FormData): Promi
     return { error: "invalid", fields, values };
   }
   const v = parsed.data;
+  if (!(await allow("hold", user.id))) return { error: "rateLimited", values: { name: v.name, email: v.email, phone: v.phone ?? "", requests: v.requests ?? "" } };
   const locale = (await getLocale()) as Locale;
   const result = await createHold({
     touristId: user.id,

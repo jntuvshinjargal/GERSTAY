@@ -7,7 +7,9 @@ import { getCurrentUser } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 import { propertyImages } from "@/server/db/schema";
 import { getEditableProperty } from "@/server/queries/listings";
+import { allow } from "@/server/rate-limit";
 import { getStorage } from "@/server/storage";
+import { log } from "@/server/log";
 
 // Photo upload. A Route Handler rather than a Server Action because actions
 // cap request bodies at 1 MB. Every image is decoded and re-encoded with
@@ -32,6 +34,9 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/owner/p
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (user.role !== "owner" && user.role !== "admin") return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (!(await allow("photoUpload", user.id))) {
+    return NextResponse.json({ error: "rateLimited" }, { status: 429, headers: { "Retry-After": "60" } });
+  }
 
   const { id } = await ctx.params;
   const property = await getEditableProperty(user, id);
@@ -103,7 +108,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/owner/p
       coverSet = true;
       added++;
     } catch (err) {
-      console.error("[photos] store", err);
+      log.error("photo.store_failed", { err });
       await storage.delete(key).catch(() => undefined);
       errors.push({ name: file.name, error: "server" });
     }

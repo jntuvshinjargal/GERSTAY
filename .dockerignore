@@ -1,0 +1,16 @@
+# Keep the build context small and free of secrets.
+.git
+.github
+.next
+node_modules
+storage
+coverage
+docs
+tests
+*.log
+.env*
+!.env.example
+Dockerfile
+docker-compose*.yml
+.dockerignore
+tsconfig.tsbuildinfo

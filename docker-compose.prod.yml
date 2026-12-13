@@ -1,0 +1,93 @@
+# Single-server production stack: web app, migrations, PostGIS, Redis and the
+# booking cron. Put a TLS-terminating reverse proxy (Caddy, nginx, a load
+# balancer) in front of port 3000. See docs/DEPLOY.md.
+#
+#   cp .env.example .env.production   # fill it in
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gerstay}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: ${POSTGRES_DB:-gerstay}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Rate-limit counters only: no persistence needed.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-ttl"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-gerstay}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-gerstay}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+      args:
+        APP_URL: ${APP_URL:?set APP_URL in .env.production}
+        APP_VERSION: ${APP_VERSION:-dev}
+        MEDIA_DRIVER: ${MEDIA_DRIVER:-local}
+        MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:-}
+        CSP_MAP_HOSTS: ${CSP_MAP_HOSTS:-}
+        NEXT_PUBLIC_MAPTILER_KEY: ${NEXT_PUBLIC_MAPTILER_KEY:-}
+        NEXT_PUBLIC_MAP_STYLE: ${NEXT_PUBLIC_MAP_STYLE:-}
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-gerstay}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-gerstay}
+      REDIS_URL: redis://redis:6379
+      MEDIA_DIR: /app/storage
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - media:/app/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  # Releases lapsed holds and completes finished stays every 5 minutes.
+  cron:
+    image: curlimages/curl:8.11.1
+    restart: unless-stopped
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?set CRON_SECRET in .env.production}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          curl -fsS -m 60 -H "Authorization: Bearer $$CRON_SECRET" http://app:3000/api/cron/bookings || echo "cron: request failed"
+          echo
+          sleep 300
+        done
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  media:

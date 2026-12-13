@@ -6,10 +6,11 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
 import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
 import { isGoogleAuthEnabled } from "@/server/auth";
+import { noIndex } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Pages");
-  return { title: t("login") };
+  return { title: t("login"), robots: noIndex };
 }
 
 export default async function LoginPage({ searchParams }: PageProps<"/[locale]/login">) {

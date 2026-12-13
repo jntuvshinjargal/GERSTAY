@@ -46,6 +46,7 @@ import { isAimagCode } from "@/lib/aimags";
 import { formatMnt, formatStayRange } from "@/lib/format";
 import { todayInMongolia } from "@/lib/listing/dates";
 import { MAX_GUESTS, parseSearchParams } from "@/lib/search/params";
+import { alternates, siteOpenGraph } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { getCurrentUser } from "@/server/auth/session";
 import { getMonthNames } from "@/server/queries/format";
@@ -68,10 +69,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: stay.text.name,
     description: stay.text.shortDescription ?? undefined,
+    alternates: alternates(`/stays/${slug}`, locale as Locale),
     openGraph: {
+      ...siteOpenGraph(locale as Locale),
       title: stay.text.name,
       description: stay.text.shortDescription ?? undefined,
-      images: stay.images[0]?.url,
+      ...(stay.images[0] ? { images: [{ url: stay.images[0].url, alt: stay.text.name }] } : {}),
     },
   };
 }
@@ -596,12 +599,13 @@ function Section({ title, id, children }: { title: string; id?: string; children
 
 function Fact({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
-    <div className="flex gap-3">
-      <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
-      <div>
-        <dt className="font-medium">{label}</dt>
-        <dd className="text-sm text-muted">{value}</dd>
-      </div>
+    // A <dl> may only hold dt/dd (optionally wrapped in a div), so the icon sits inside the <dt>.
+    <div className="relative pl-8">
+      <dt className="font-medium">
+        <Icon aria-hidden className="absolute left-0 top-0.5 size-5 text-primary" />
+        {label}
+      </dt>
+      <dd className="text-sm text-muted">{value}</dd>
     </div>
   );
 }

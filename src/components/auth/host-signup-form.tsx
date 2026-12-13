@@ -42,6 +42,7 @@ export function HostSignupForm({ signedInAs }: { signedInAs: { name: string; ema
         email: String(form.get("email")).trim(),
         password: String(form.get("password")),
         preferredLocale: locale,
+        callbackURL: getPathname({ href: "/verify-email", locale }),
       });
       if (error) {
         setError(authErrorKey(error));

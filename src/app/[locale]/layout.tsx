@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Sans_SC } from "next/font/google";
+import { Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import { locale as rootLocale } from "next/root-params";
 import { cacheLife } from "next/cache";
@@ -8,8 +8,9 @@ import { getTranslations } from "next-intl/server";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { ThemeProvider } from "@/components/layout/theme-provider";
+import { siteOpenGraph } from "@/lib/seo";
 import { htmlLang, locales, routing } from "@/i18n/routing";
-import { cn } from "@/lib/utils";
+import { appUrl } from "@/server/app-url";
 import "../globals.css";
 
 const inter = Inter({
@@ -18,13 +19,9 @@ const inter = Inter({
   display: "swap",
 });
 
-// Only applied on /zh; the browser downloads it only when it is used.
-const notoSansSc = Noto_Sans_SC({
-  variable: "--font-noto-sc",
-  weight: ["400", "500", "700"],
-  display: "swap",
-  preload: false,
-});
+// Chinese uses the system CJK fonts (see --font-sans in globals.css). A
+// self-hosted Noto Sans SC needed ~300 @font-face rules (280 KB of
+// render-blocking CSS) on every page, even where no Chinese was shown.
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -33,14 +30,16 @@ export function generateStaticParams() {
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Metadata");
   const locale = await rootLocale();
+  const lang = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
   return {
+    metadataBase: new URL(appUrl()),
     title: { default: t("title"), template: "%s · GERSTAY" },
     description: t("description"),
     applicationName: "GERSTAY",
-    alternates: {
-      canonical: `/${locale}`,
-      languages: Object.fromEntries(locales.map((l) => [htmlLang[l], `/${l}`])),
-    },
+    // No canonical here: it would be inherited by every page. Public pages set
+    // their own with alternates() from src/lib/seo.ts.
+    openGraph: { ...siteOpenGraph(lang), title: t("title"), description: t("description") },
+    twitter: { card: "summary_large_image" },
   };
 }
 
@@ -66,7 +65,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
     <html
       lang={htmlLang[locale]}
       suppressHydrationWarning
-      className={cn(inter.variable, locale === "zh" && notoSansSc.variable)}
+      className={inter.variable}
     >
       <body className="flex min-h-dvh flex-col font-sans">
         <ThemeProvider

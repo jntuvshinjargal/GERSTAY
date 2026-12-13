@@ -8,7 +8,7 @@ export function ComingSoon({ title }: { title: string }) {
   const t = useTranslations("ComingSoon");
   return (
     <section className="mx-auto flex max-w-2xl flex-col items-center px-4 py-24 text-center sm:py-32">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/15 px-3 py-1 text-xs font-semibold text-secondary">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/15 px-3 py-1 text-xs font-semibold text-secondary-ink">
         <Sparkles aria-hidden className="size-3.5" />
         {t("badge")}
       </span>

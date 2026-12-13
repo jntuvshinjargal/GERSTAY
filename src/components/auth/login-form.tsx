@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FormAlert, Input } from "@/components/ui/field";
-import { getPathname } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import { locales } from "@/i18n/routing";
 import { authClient } from "@/lib/auth-client";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -53,7 +53,15 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
         <Field label={t("email")} htmlFor="email">
           <Input id="email" name="email" type="email" autoComplete="email" required placeholder="you@example.com" />
         </Field>
-        <Field label={t("password")} htmlFor="password">
+        <Field
+          label={t("password")}
+          htmlFor="password"
+          aside={
+            <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">
+              {t("forgotLink")}
+            </Link>
+          }
+        >
           <PasswordInput id="password" name="password" autoComplete="current-password" required minLength={8} />
         </Field>
         <label className="flex items-center gap-2 text-sm text-muted">

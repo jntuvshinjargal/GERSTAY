@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  DATABASE_URL: postgres://gerstay:gerstay@localhost:5432/gerstay
+  REDIS_URL: redis://localhost:6379
+  APP_URL: http://localhost:3000
+  # CI-only value: the test server needs a 32+ character secret to start.
+  AUTH_SECRET: ci-only-auth-secret-not-used-anywhere-else-0123456789
+
+jobs:
+  check:
+    name: Lint, types, messages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  db-tests:
+    name: Database and hardening tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: gerstay
+          POSTGRES_PASSWORD: gerstay
+          POSTGRES_DB: gerstay
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gerstay -d gerstay" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run test:hardening
+      - run: npm run db:seed && npm run test:holds
+      - run: npm run db:seed && npm run test:reviews
+
+  e2e:
+    name: Build and browser tests
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: gerstay
+          POSTGRES_PASSWORD: gerstay
+          POSTGRES_DB: gerstay
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gerstay -d gerstay" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright and Chromium
+        run: |
+          npm install -g playwright@1.63.0
+          npx -y playwright@1.63.0 install --with-deps chromium
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+      - run: npm run db:migrate && npm run db:seed
+      - run: npm run build
+      - name: Start the test server
+        run: |
+          nohup npm run start:test > server.log 2>&1 &
+          until curl -fsS -o /dev/null http://localhost:3000/api/health; do sleep 1; done
+      - run: npm run test:e2e:all
+        env:
+          SUITES: hardening e2e-reviews booking listings discovery explore smoke a11y
+      - name: Server log
+        if: failure()
+        run: tail -n 200 server.log
+
+  image:
+    name: Docker image
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runner
+          push: false
+          build-args: |
+            APP_URL=https://gerstay.example
+            APP_VERSION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 import { ownerProfiles, users } from "@/server/db/schema";
+import { log } from "@/server/log";
 
 const hostSchema = z.object({
   businessName: z.string().trim().min(2).max(120),
@@ -61,7 +62,7 @@ export async function becomeHost(input: {
         .where(and(eq(users.id, user.id), ne(users.role, "admin")));
     });
   } catch (err) {
-    console.error("[becomeHost]", err);
+    log.error("host.become_failed", { err });
     return { ok: false, error: "server" };
   }
   return { ok: true };

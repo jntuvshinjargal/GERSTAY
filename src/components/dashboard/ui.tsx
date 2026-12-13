@@ -83,7 +83,7 @@ const tones = {
   success: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
   warn: "bg-warm/20 text-amber-800 dark:text-warm",
   muted: "bg-surface-muted text-muted",
-  secondary: "bg-secondary/15 text-secondary",
+  secondary: "bg-secondary/15 text-secondary-ink",
   danger: "bg-red-500/12 text-red-700 dark:text-red-300",
 } as const;
 

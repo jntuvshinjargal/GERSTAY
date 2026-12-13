@@ -25,13 +25,18 @@
     "test:booking": "node tests/e2e/booking.cjs",
     "test:holds": "tsx --conditions=react-server tests/holds.ts",
     "test:reviews": "tsx --conditions=react-server tests/reviews.ts",
-    "test:e2e:reviews": "node tests/e2e/reviews.cjs"
+    "test:e2e:reviews": "node tests/e2e/reviews.cjs",
+    "test:hardening": "tsx --conditions=react-server tests/hardening.ts",
+    "test:e2e:hardening": "node tests/e2e/hardening.cjs",
+    "test:a11y": "node tests/e2e/a11y.cjs",
+    "test:e2e:all": "bash scripts/test-e2e.sh"
   },
   "dependencies": {
     "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
+    "ioredis": "^6.1.1",
     "lucide-react": "^1.91.0",
     "maplibre-gl": "^5.24.1",
     "next": "16.5.1",
@@ -47,11 +52,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@smithy/hash-node": "^4.5.2",
+    "@smithy/signature-v4": "^5.7.6",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "axe-core": "^4.14.1",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",

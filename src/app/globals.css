@@ -22,6 +22,7 @@
 
   --secondary: #7a6bb8; /* dusk lavender */
   --secondary-foreground: #ffffff;
+  --secondary-ink: #5f50a3; /* lavender for small text: 4.5:1 on tinted fills */
 
   --accent: #f08a67; /* sunset coral, used as a background with dark text */
   --accent-foreground: #0e2033;
@@ -53,6 +54,7 @@
 
   --secondary: #a99be0;
   --secondary-foreground: #0a1524;
+  --secondary-ink: #a99be0;
 
   --accent: #ff9e7d;
   --accent-foreground: #0a1524;
@@ -81,13 +83,14 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-ink: var(--secondary-ink);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-warm: var(--warm);
   --color-ring: var(--ring);
 
-  --font-sans: var(--font-inter), var(--font-noto-sc), ui-sans-serif, system-ui,
-    "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
 
   --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
@@ -265,6 +268,9 @@
   background: none;
   border: 0;
   padding: 0;
+  /* 24px touch target (WCAG 2.5.8) around the small dot; the extra area is invisible. */
+  min-width: 1.5rem;
+  min-height: 1.5rem;
 }
 .map-spot-button:hover span,
 .map-spot-button:focus-visible span {

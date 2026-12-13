@@ -31,10 +31,17 @@ import { cn } from "@/lib/utils";
 import { getAmenities } from "@/server/queries/listings";
 import { getAimagOptions } from "@/server/queries/format";
 import { searchStays, type SearchResponse } from "@/server/queries/search";
+import { locale as rootLocale } from "next/root-params";
+import { alternates } from "@/lib/seo";
+import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("SearchPage");
-  return { title: t("metaTitle"), description: t("metaDescription") };
+  return {
+    title: t("metaTitle"),
+    description: t("metaDescription"),
+    alternates: alternates("/search", (await rootLocale()) as Locale),
+  };
 }
 
 // Results depend on the query string and live availability, so everything
@@ -211,13 +218,17 @@ async function SearchContent({ searchParams }: { searchParams: PageProps<"/[loca
 
             <PendingArea className="mt-5">
               {result.items.length ? (
-                <ul className="grid gap-5 sm:grid-cols-2">
-                  {priced.map(({ item, price, meta }) => (
-                    <HoverCard key={item.id} id={item.id}>
-                      <StayCard stay={item} href={`/stays/${item.slug}${stayQuery}`} price={price} meta={meta} />
-                    </HoverCard>
-                  ))}
-                </ul>
+                <>
+                  {/* Gives the cards' h3 titles a parent heading for screen-reader navigation. */}
+                  <h2 className="sr-only">{t("results", { count: result.total })}</h2>
+                  <ul className="grid gap-5 sm:grid-cols-2">
+                    {priced.map(({ item, price, meta }) => (
+                      <HoverCard key={item.id} id={item.id}>
+                        <StayCard stay={item} href={`/stays/${item.slug}${stayQuery}`} price={price} meta={meta} />
+                      </HoverCard>
+                    ))}
+                  </ul>
+                </>
               ) : (
                 <EmptyResults filters={f} result={result} t={t} />
               )}

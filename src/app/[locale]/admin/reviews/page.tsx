@@ -49,7 +49,7 @@ export default async function AdminReviewsPage({ searchParams }: PageProps<"/[lo
               f === filter ? "bg-primary text-primary-foreground" : "text-muted hover:text-foreground",
             )}
           >
-            {t(`adminFilters.${f}`)} <span className="tabular-nums opacity-75">({counts[f]})</span>
+            {t(`adminFilters.${f}`)} <span className="tabular-nums">({counts[f]})</span>
           </Link>
         ))}
       </nav>

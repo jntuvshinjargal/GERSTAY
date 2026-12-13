@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { deferUntilVisible, MapPlaceholder } from "@/components/map/defer-until-visible";
 
-export const StayMapLazy = dynamic(() => import("./stay-map"), {
-  ssr: false,
-  loading: () => <div className="h-full animate-pulse rounded-2xl border border-border bg-surface-muted" />,
-});
+/** MapLibre needs the browser (WebGL) and is heavy: client only, loaded when the map is about to be seen. */
+export const StayMapLazy = deferUntilVisible(
+  dynamic(() => import("./stay-map"), { ssr: false, loading: () => <MapPlaceholder /> }),
+);

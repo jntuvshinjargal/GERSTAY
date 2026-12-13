@@ -6,6 +6,7 @@ import { StayCard } from "@/components/property/stay-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getFeaturedStays, type StayCard as StayCardData } from "@/server/queries/stays";
+import { log } from "@/server/log";
 import { SectionHeading } from "./section-heading";
 
 export async function FeaturedStays() {
@@ -38,7 +39,7 @@ async function FeaturedStayGrid() {
   try {
     stays = await getFeaturedStays(locale);
   } catch (err) {
-    console.error("[featured-stays] database unavailable:", err);
+    log.error("featured_stays.unavailable", { err });
   }
 
   if (stays.length === 0) {

@@ -1,14 +1,16 @@
 import "server-only";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { s3ConfigFromEnv, s3Storage } from "./s3";
 
 /**
  * Where uploaded media lives. Keys look like "properties/<uuid>/<random>.webp".
  *
  * - "local" (default): files under MEDIA_DIR (default ./storage), served by
  *   the /media/[...key] route. Fine for development and single-server installs.
- * - "s3": S3 / Cloudflare R2. Not implemented yet (phase 8); configuring it
- *   fails loudly rather than silently writing to local disk.
+ * - "s3": S3-compatible object storage (S3, Cloudflare R2, MinIO), see ./s3.ts.
+ *   Photos are then served straight from MEDIA_PUBLIC_URL (a CDN or bucket
+ *   domain), so any number of app servers share them.
  */
 export interface MediaStorage {
   put(key: string, body: Buffer, contentType: string): Promise<void>;
@@ -57,11 +59,17 @@ export function getStorage(): MediaStorage {
   if (storage) return storage;
   const driver = process.env.MEDIA_DRIVER || "local";
   if (driver === "local") return (storage = localStorage());
-  throw new Error(`MEDIA_DRIVER="${driver}" is not supported yet. Use "local" (S3/R2 arrives in phase 8).`);
+  if (driver === "s3") return (storage = s3Storage(s3ConfigFromEnv()));
+  throw new Error(`MEDIA_DRIVER="${driver}" is not supported. Use "local" or "s3".`);
 }
 
-/** Key from a public URL we issued, or null for foreign URLs. */
-export function keyFromUrl(url: string): string | null {
-  const key = url.startsWith("/media/") ? url.slice("/media/".length) : null;
+/** Key from a public URL we issued (either driver), or null for foreign URLs. */
+export function keyFromUrl(url: string, publicBase = process.env.MEDIA_PUBLIC_URL): string | null {
+  const base = publicBase?.replace(/\/$/, "");
+  const key = url.startsWith("/media/")
+    ? url.slice("/media/".length)
+    : base && url.startsWith(base + "/")
+      ? url.slice(base.length + 1)
+      : null;
   return key && isValidMediaKey(key) ? key : null;
 }

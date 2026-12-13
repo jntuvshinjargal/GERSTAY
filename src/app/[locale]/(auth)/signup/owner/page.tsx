@@ -5,10 +5,13 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { HostSignupForm } from "@/components/auth/host-signup-form";
 import { Link, redirect } from "@/i18n/navigation";
 import { getCurrentUser } from "@/server/auth/session";
+import { locale as rootLocale } from "next/root-params";
+import { alternates } from "@/lib/seo";
+import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Pages");
-  return { title: t("signupOwner") };
+  return { title: t("signupOwner"), alternates: alternates("/signup/owner", (await rootLocale()) as Locale) };
 }
 
 /** Hosts go straight to their dashboard; travellers get the upgrade form. */

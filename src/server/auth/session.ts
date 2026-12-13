@@ -11,6 +11,7 @@ export type CurrentUser = {
   id: string;
   name: string;
   email: string;
+  emailVerified: boolean;
   image: string | null;
   role: Role;
   preferredLocale: "en" | "mn" | "zh";
@@ -36,6 +37,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     id: u.id,
     name: u.name,
     email: u.email,
+    emailVerified: Boolean(u.emailVerified),
     image: u.image ?? null,
     role: (u.role as Role) ?? "tourist",
     preferredLocale: (u.preferredLocale as CurrentUser["preferredLocale"]) ?? "en",

@@ -40,7 +40,7 @@ export default async function OwnerReviewsPage({ searchParams }: PageProps<"/[lo
               f === filter ? "bg-primary text-primary-foreground" : "text-muted hover:text-foreground",
             )}
           >
-            {t(`ownerFilters.${f}`)} <span className="tabular-nums opacity-75">({counts[f]})</span>
+            {t(`ownerFilters.${f}`)} <span className="tabular-nums">({counts[f]})</span>
           </Link>
         ))}
       </nav>

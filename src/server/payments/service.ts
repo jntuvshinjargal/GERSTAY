@@ -10,6 +10,7 @@ import { sendBookingEmails } from "@/server/email/booking";
 import { qpay, qpayConfigured } from "./qpay";
 import { stripe, stripeConfigured } from "./stripe";
 import type { CreatedPayment, PaymentProvider, ProviderId } from "./types";
+import { log } from "@/server/log";
 
 const providers: Record<ProviderId, PaymentProvider> = { qpay, stripe };
 
@@ -105,7 +106,7 @@ export async function startPayment(bookingId: string, providerId: ProviderId): P
       WHERE id = ${paymentId}`);
     return { ok: true, paymentId, redirectUrl: created.redirectUrl, qr: created.qr };
   } catch (e) {
-    console.error(`[payments] ${providerId} create failed:`, e instanceof Error ? e.message : e);
+    log.error("payment.create_failed", { provider: providerId, err: e instanceof Error ? e.message : String(e) });
     await db.execute(sql`UPDATE payments SET status = 'failed', updated_at = now() WHERE id = ${paymentId}`);
     return { ok: false, error: "provider" };
   }
@@ -141,7 +142,7 @@ export async function syncPayment(paymentId: string): Promise<SyncState> {
   try {
     verified = await providers[p.provider].verifyPayment({ providerRef: p.providerRef });
   } catch (e) {
-    console.error(`[payments] ${p.provider} check failed:`, e instanceof Error ? e.message : e);
+    log.error("payment.check_failed", { provider: p.provider, paymentId: p.id, err: e instanceof Error ? e.message : String(e) });
     return "pending";
   }
 
@@ -154,7 +155,7 @@ export async function syncPayment(paymentId: string): Promise<SyncState> {
     return "failed";
   }
   if (verified.paidMnt != null && verified.paidMnt < p.amount) {
-    console.error(`[payments] ${p.provider} payment ${paymentId} underpaid: ${verified.paidMnt} < ${p.amount}`);
+    log.error("payment.underpaid", { provider: p.provider, paymentId, paidMnt: verified.paidMnt, expectedMnt: p.amount });
     return "pending";
   }
 
@@ -250,11 +251,11 @@ export async function executeRefund(refundId: string): Promise<RefundState> {
     callbackUrl: `${appUrl()}/api/payments/qpay/callback?refund=${refundId}`,
   });
   if (outcome.status === "manual") {
-    console.warn(`[payments] refund ${refundId} needs to be sent by hand (${r.provider}, ${r.amount} MNT)`);
+    log.warn("refund.manual_needed", { refundId, provider: r.provider, amountMnt: r.amount });
     return "manual";
   }
   if (outcome.status === "failed") {
-    console.error(`[payments] refund ${refundId} failed`, outcome.raw);
+    log.error("refund.failed", { refundId, raw: outcome.raw });
     await db.execute(sql`UPDATE refunds SET status = 'failed' WHERE id = ${refundId}`);
     return "failed";
   }

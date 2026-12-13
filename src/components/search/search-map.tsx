@@ -86,6 +86,7 @@ export default function SearchMap({
       const existing = current.get(item.id);
       if (existing) {
         existing.el.textContent = item.pin;
+        existing.el.setAttribute("aria-label", pinLabel(item));
         existing.marker.setLngLat([item.lng, item.lat]);
         continue;
       }
@@ -93,7 +94,7 @@ export default function SearchMap({
       el.type = "button";
       el.className = "map-pin";
       el.textContent = item.pin;
-      el.setAttribute("aria-label", `${item.name}, ${item.price}`);
+      el.setAttribute("aria-label", pinLabel(item));
       el.addEventListener("mouseenter", () => emitHover({ id: item.id, from: "map" }));
       el.addEventListener("mouseleave", () => emitHover({ id: null, from: "map" }));
       el.addEventListener("click", (e) => {
@@ -178,4 +179,9 @@ export default function SearchMap({
       )}
     </div>
   );
+}
+
+/** Spoken name of a price pin: starts with what the pin shows (WCAG 2.5.3), then the stay and exact price. */
+function pinLabel(item: { pin: string; name: string; price: string }) {
+  return `${item.pin}: ${item.name}, ${item.price}`;
 }

@@ -4,6 +4,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { getDb } from "@/server/db";
 import { accounts, sessions, users, verifications } from "@/server/db/schema";
+import { inBackground, sendPasswordResetEmail, sendVerificationEmail } from "@/server/email/account";
+import { allow, consume } from "@/server/rate-limit";
 
 export const AUTH_COOKIE_PREFIX = "gerstay";
 
@@ -21,6 +23,8 @@ function createAuth() {
     }),
     advanced: {
       cookiePrefix: AUTH_COOKIE_PREFIX,
+      // The header your reverse proxy sets to the client's address (see docs/DEPLOY.md).
+      ipAddress: { ipAddressHeaders: [process.env.CLIENT_IP_HEADER || "x-forwarded-for"] },
       database: { generateId: "uuid" },
     },
     user: {
@@ -58,8 +62,24 @@ function createAuth() {
       minPasswordLength: 8,
       maxPasswordLength: 128,
       autoSignIn: true,
-      // Turned on once transactional email (Resend) is configured.
-      requireEmailVerification: false,
+      // Verification emails go out on sign-up; set REQUIRE_EMAIL_VERIFICATION=1
+      // to also refuse sign-in until the address is confirmed.
+      requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION === "1",
+      resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
+      // Per-IP limits are the rules above; this caps mail to one address (3 per
+      // 15 minutes) however many IPs ask. Silent, so the response stays the same.
+      sendResetPassword: async ({ user, url }) =>
+        inBackground(
+          allow("passwordReset", user.id).then((ok) => (ok ? sendPasswordResetEmail(user, url) : undefined)),
+          "password-reset",
+        ),
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      expiresIn: 60 * 60 * 24,
+      sendVerificationEmail: async ({ user, url }) => inBackground(sendVerificationEmail(user, url), "verify-email"),
     },
     socialProviders: isGoogleAuthEnabled()
       ? {
@@ -76,9 +96,12 @@ function createAuth() {
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
         "/sign-up/email": { window: 60, max: 5 },
+        "/request-password-reset": { window: 15 * 60, max: 5 },
+        "/reset-password": { window: 60, max: 10 },
+        "/send-verification-email": { window: 5 * 60, max: 3 },
       },
-      // In-memory: fine for one instance. Move to Redis before scaling out.
-      storage: "memory",
+      // Redis when REDIS_URL is set (limits hold across instances), memory otherwise.
+      customStorage: { consume },
     },
     plugins: [nextCookies()], // must stay last
   });

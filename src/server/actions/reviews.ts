@@ -6,6 +6,7 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { hostReportReasons, MAX_NOTE, MAX_REPLY, MAX_REVIEW_BODY } from "@/lib/reviews/rules";
+import { allow } from "@/server/rate-limit";
 import { getCurrentUser } from "@/server/auth/session";
 import { sendNewReviewToHost, sendNoShowNotice, sendReplyToGuest } from "@/server/email/reviews";
 import { getBooking } from "@/server/queries/bookings";
@@ -34,7 +35,7 @@ const reviewSchema = z.object({
 });
 
 export type ReviewFormState = {
-  error?: ReviewError | "signIn" | "rating";
+  error?: ReviewError | "signIn" | "rating" | "rateLimited";
   /** What was typed, so the form keeps it when refused (React resets forms after an action). */
   values?: { rating: string; cleanliness: string; location: string; value: string; hospitality: string; body: string };
 };
@@ -51,6 +52,7 @@ export async function submitReviewAction(_prev: ReviewFormState, form: FormData)
   };
   const user = await getCurrentUser();
   if (!user || user.role !== "tourist") return { error: "signIn", values };
+  if (!(await allow("review", user.id))) return { error: "rateLimited", values };
   const parsed = reviewSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) {
     const ratingIssue = parsed.error.issues.some((i) => i.path[0] === "rating");
@@ -84,9 +86,10 @@ const uuid = z.uuid();
 
 export type SimpleResult<E extends string> = { ok: true } | { ok: false; error: E };
 
-export async function replyAction(reviewId: string, body: string): Promise<SimpleResult<"notFound" | "notPublished" | "invalid">> {
+export async function replyAction(reviewId: string, body: string): Promise<SimpleResult<"notFound" | "notPublished" | "invalid" | "rateLimited">> {
   const user = await getCurrentUser();
   if (!user || (user.role !== "owner" && user.role !== "admin")) return { ok: false, error: "notFound" };
+  if (!(await allow("hostReviewAction", user.id))) return { ok: false, error: "rateLimited" };
   if (!uuid.safeParse(reviewId).success) return { ok: false, error: "notFound" };
   const text = String(body ?? "").trim();
   if (text.length > MAX_REPLY) return { ok: false, error: "invalid" };
@@ -105,9 +108,10 @@ export async function reportAction(
   reviewId: string,
   reason: string,
   note: string,
-): Promise<SimpleResult<"notFound" | "alreadyReported" | "notPublished" | "invalid">> {
+): Promise<SimpleResult<"notFound" | "alreadyReported" | "notPublished" | "invalid" | "rateLimited">> {
   const user = await getCurrentUser();
   if (!user || user.role !== "owner") return { ok: false, error: "notFound" };
+  if (!(await allow("hostReviewAction", user.id))) return { ok: false, error: "rateLimited" };
   if (!uuid.safeParse(reviewId).success) return { ok: false, error: "notFound" };
   const parsed = reportSchema.safeParse({ reason, note: note || undefined });
   if (!parsed.success || (parsed.data.reason === "other" && !parsed.data.note)) return { ok: false, error: "invalid" };

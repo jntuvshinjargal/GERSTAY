@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
+import { log } from "@/server/log";
 
 // Forecasts from Open-Meteo (https://open-meteo.com). No key is needed on the
 // free tier; set OPEN_METEO_API_KEY for the commercial API. OPEN_METEO_URL
@@ -139,7 +140,7 @@ async function fetchForecast(lat: number, lng: number): Promise<Result> {
     return { ok: true, forecast: normalize(parsed.data) };
   } catch (err) {
     // Log without coordinates: they come from guests' locations.
-    console.warn("[weather] forecast unavailable:", err instanceof Error ? err.message : err);
+    log.warn("weather.unavailable", { err: err instanceof Error ? err.message : String(err) });
     cacheLife({ stale: 30, revalidate: 60, expire: 120 });
     return { ok: false };
   }

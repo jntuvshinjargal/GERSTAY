@@ -1,6 +1,6 @@
 # GERSTAY: System Design (v0.2)
 
-> **Status:** Phases 1 (foundation), 2 (auth and roles) and 3 (owner listings) are implemented. See the README for setup. Versions in use: Next.js 16.5 (App Router, Cache Components), React 19.3, Tailwind CSS 4, next-intl 4, Drizzle ORM 0.45, PostgreSQL 16 + PostGIS 3.
+> **Status:** All eight roadmap phases are implemented (see §11). See the README for setup and [`DEPLOY.md`](DEPLOY.md) for production. Versions in use: Next.js 16.5 (App Router, Cache Components), React 19.3, Tailwind CSS 4, next-intl 4, Drizzle ORM 0.45, PostgreSQL 16 + PostGIS 3.
 
 > A booking platform for tourists in Mongolia and beyond: book ger camps, hotels and guesthouses, find scenic spots near you and check the weather forecast. Available in English, Mongolian (Монгол) and Chinese (中文).
 
@@ -410,7 +410,7 @@ Coral (`#F08A67`) fails contrast as text on white, so use it as a background wit
 - A search bar on the home page (where, dates, guests), plus "Near me" and an inspiration grid of landscapes.
 - The language switcher (EN / МН / 中文) and the theme toggle (sun/moon/system) sit in the header on every page and are remembered in a cookie.
 - Skeleton loaders, optimistic favorites, and a clear empty state when location permission is denied.
-- Fonts: **Inter** (Latin + Cyrillic) with **Noto Sans SC** for Chinese, loaded through `next/font` and only on `/zh`.
+- Fonts: **Inter** (Latin + Cyrillic) through `next/font`. Chinese uses the system CJK fonts (PingFang SC, Microsoft YaHei, Noto Sans CJK SC…). As built, a self-hosted Noto Sans SC was dropped in phase 8: its ~300 `@font-face` rules were 280 KB of render-blocking CSS on every page, in every language.
 - Accessibility: Radix primitives, visible focus rings, `prefers-reduced-motion`, and a list alternative to the map.
 
 ---
@@ -549,10 +549,17 @@ NEXT_PUBLIC_MAPTILER_KEY=...   # or NEXT_PUBLIC_MAP_STYLE=<style URL>; neither =
 OPEN_METEO_API_KEY=           # empty in dev (free tier), set for commercial plan
 STRIPE_SECRET_KEY=...         STRIPE_WEBHOOK_SECRET=...   STRIPE_API_BASE=   # sandbox only
 QPAY_CLIENT_ID=...            QPAY_CLIENT_SECRET=...      QPAY_INVOICE_CODE=...   QPAY_BASE_URL=...
-S3_ENDPOINT=...  S3_BUCKET=...  S3_ACCESS_KEY_ID=...  S3_SECRET_ACCESS_KEY=...
+MEDIA_DRIVER=local|s3        MEDIA_DIR=                  MEDIA_PUBLIC_URL=   # s3: public/CDN domain
+S3_ENDPOINT=...  S3_REGION=...  S3_BUCKET=...  S3_ACCESS_KEY_ID=...  S3_SECRET_ACCESS_KEY=...
 RESEND_API_KEY=...            EMAIL_FROM=...              EMAIL_OUTBOX_DIR=   # no key: JSON files
 CRON_SECRET=...               # protects GET /api/cron/bookings
+REQUIRE_EMAIL_VERIFICATION=   # 1 = confirm the address before signing in
+CLIENT_IP_HEADER=             # header the reverse proxy sets (x-real-ip, cf-connecting-ip)
+CSP_MAP_HOSTS=                # extra tile hosts for the Content Security Policy
+LOG_FORMAT=  LOG_LEVEL=  APP_VERSION=
+ALLOW_HTTP_APP_URL=           # test server only: allow http APP_URL in production mode
 ```
+`DEPLOY.md` says which are required, which are read at build time, and what each optional one turns on.
 
 ---
 
@@ -567,6 +574,26 @@ CRON_SECRET=...               # protects GET /api/cron/bookings
 - Audit fields are kept on booking status changes.
 - External API failures degrade gracefully: if the weather API is down, the page still renders without the weather card.
 
+**As built (phase 8, hardening):**
+- **Status of the list above.** Done: server-side prices, transactional inventory with the `CHECK` guard, verified webhooks with re-checks and dedupe, idempotency keys, scrypt passwords, upload re-encoding with EXIF stripped, booking audit fields, graceful API failures. Rate limits cover sign-in, sign-up, password reset, verification emails, holds, reviews, review actions and photo uploads; the explore and weather pages are server-rendered with cached forecasts, so they have no public endpoint to limit. Owner payouts are not built yet, so there are no payout details to encrypt.
+- **Rate limits** (`src/server/rate-limit.ts`). A fixed-window counter in Redis: one Lua script does `INCR`, sets `EXPIRE` on the first hit and returns the TTL, so concurrent requests can't race past the limit (50 parallel requests let exactly 10 through in `tests/hardening.ts`). Better Auth's limiter uses the same store through `customStorage`. Without Redis, or while it is down, counters fall back to process memory: limits never fail open. The client IP comes from `CLIENT_IP_HEADER`.
+- **Accounts.** Password reset (`/forgot-password` → emailed link → `/reset-password`): the request answers the same for unknown addresses, sends at most 3 emails per account per 15 minutes on top of the per-IP limit, links expire after an hour, and a reset signs out every session. Sign-up sends an address-confirmation email; until confirmed, dashboards show a banner with *Resend*. `REQUIRE_EMAIL_VERIFICATION=1` blocks sign-in until then. Both emails follow the user's language.
+- **Security headers** (`src/lib/security-headers.ts`, applied in `next.config.ts`). A Content Security Policy (`default-src 'self'`; images also from the media domain and map hosts; `frame-ancestors 'none'`; `object-src 'none'`; `form-action 'self'`; `upgrade-insecure-requests` on https), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` (geolocation for the site only), COOP, and HSTS on https. Scripts still need `'unsafe-inline'` for Next's inline bootstrap; a nonce-based policy would make every page dynamic.
+- **Observability.** `src/server/log.ts` writes JSON lines in production with secret- and contact-looking keys redacted and errors serialized. `src/instrumentation.ts` checks the configuration at start-up (refusing to start without `DATABASE_URL`, an https `APP_URL`, a 32+ character `AUTH_SECRET` or a `CRON_SECRET`) and logs every request error with its digest, which the localized error page shows as a reference code. `GET /api/health` (liveness) and `?ready=1` (database and Redis, 503 when down).
+- **Media.** `MEDIA_DRIVER=s3` stores photos in any S3-compatible bucket through a small SigV4 client (`src/server/storage/s3.ts`, checked against the AWS SDK's signer in tests) and serves them from `MEDIA_PUBLIC_URL`.
+- **SEO.** Canonical URLs and `hreflang` alternates (`en`, `mn-MN`, `zh-Hans`, `x-default`) on public pages, `noindex` on auth pages, dashboards and placeholders, `/sitemap.xml` (every public page and published stay in 3 languages, rebuilt hourly) and `/robots.txt`, plus a default 1200×630 social card. Next streams metadata to browsers; crawlers that can't run JavaScript get it in `<head>`.
+- **Accessibility.** `tests/e2e/a11y.cjs` runs axe-core (WCAG 2.1 A/AA and best practices) on 54 page views: public pages, auth pages and all three dashboards, in 3 languages, light and dark, desktop and phone, plus a keyboard check. The fixes it led to:
+  - Menu buttons keep their visible text in their accessible name.
+  - Map pins start their label with the price they show.
+  - A darker lavender `--secondary-ink` for small text.
+  - Search results get a heading for their cards.
+  - The stay page's facts are a valid `<dl>`.
+  - Spot markers have 24 px targets.
+- **Performance.** Lighthouse, mobile, with DevTools throttling: home 96, search 96, stay 94, explore 78 (MapLibre starts while the explore map is in view). The changes:
+  - Dropping the Chinese web font (above).
+  - Loading maps only when they come near the viewport (`deferUntilVisible`). Search on a phone no longer downloads MapLibre until the map is opened.
+- **Deployment** (`DEPLOY.md`). A multi-stage `Dockerfile` (standalone output, non-root, health check, plus a `migrate` target), `docker-compose.prod.yml` (app, migrate, PostGIS, Redis, a cron caller) and GitHub Actions CI. CI runs lint, types and messages; the database and hardening tests; a production build with every browser suite; and an image build.
+
 ---
 
 ## 11. Build roadmap
@@ -580,7 +607,7 @@ CRON_SECRET=...               # protects GET /api/cron/bookings
 | **5. Geo, spots and weather** ✅ | Explore page, geolocation and fallbacks, Overpass/Wikidata/curated spots, Open-Meteo widgets |
 | **6. Booking and payments** ✅ | Holds, checkout, Stripe test mode, QPay sandbox, webhooks, confirmation emails, cancellations and refunds |
 | **7. Post-stay** ✅ | Reviews, owner replies, KPIs, admin moderation |
-| **8. Hardening** | E2E tests, accessibility and performance pass, monitoring, deployment |
+| **8. Hardening** ✅ | E2E tests, accessibility and performance pass, monitoring, deployment |
 
 ## 12. Open decisions
 1. **Payments**: where is the business entity registered? This, and whether Alipay and WeChat Pay accept MNT on the live account, decides whether to use Stripe or Alipay+/WeChat Pay directly alongside QPay.

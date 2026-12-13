@@ -454,7 +454,35 @@
       "tooManyAttempts": "Too many attempts. Please wait a minute and try again.",
       "generic": "Something went wrong. Please try again.",
       "hostInvalid": "Please check the highlighted business details."
-    }
+    },
+    "forgotLink": "Forgot password?",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your account’s email and we’ll send you a link to choose a new password.",
+    "backToLogin": "Back to log in",
+    "resetSent": "If an account exists for {email}, a reset link is on its way. It works for one hour. Check your spam folder if it doesn’t arrive.",
+    "sending": "Sending…",
+    "sendResetLink": "Send reset link",
+    "resetTitle": "Choose a new password",
+    "resetSubtitle": "You’ll be signed out everywhere else once it’s saved.",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat new password",
+    "setNewPassword": "Save new password",
+    "saving": "Saving…",
+    "resetDone": "Your password has been changed. Log in with your new password.",
+    "requestNewLink": "Request a new link",
+    "resetErrors": {
+      "expired": "This reset link has expired or was already used.",
+      "mismatch": "The two passwords don’t match."
+    },
+    "verifyTitle": "Confirm your email",
+    "verifyFailed": "This confirmation link has expired or was already used. You can send a new one from your dashboard.",
+    "verifyResendFromDashboard": "Go to my dashboard",
+    "verifyDone": "Thanks! Your email address is confirmed.",
+    "continue": "Continue",
+    "verifyBanner": "Please confirm your email address. We sent a link to {email}.",
+    "verifySent": "Sent. Check your inbox.",
+    "verifyRetry": "Couldn’t send. Try again",
+    "verifyResend": "Send the link again"
   },
   "Dashboard": {
     "area": {
@@ -860,7 +888,8 @@
       "offSeason": "The property is closed on some of these dates.",
       "closed": "The host has closed some of these dates.",
       "soldOut": "Someone just booked the last room for these dates. Try other dates or another room.",
-      "tooManyHolds": "You have 3 unpaid bookings. Pay for or cancel one first."
+      "tooManyHolds": "You have 3 unpaid bookings. Pay for or cancel one first.",
+      "rateLimited": "Too many attempts. Please wait a minute and try again."
     },
     "unavailableTitle": "This room can’t be booked for these dates",
     "pickOther": "Choose other dates",
@@ -1035,7 +1064,21 @@
     "rating": "Rating",
     "review": "Review",
     "yourReview": "Your review",
-    "hostReply": "Host reply"
+    "hostReply": "Host reply",
+    "resetPassword": {
+      "subject": "Reset your GERSTAY password",
+      "heading": "Reset your password",
+      "intro": "Hi {name}, we received a request to reset the password for your GERSTAY account.",
+      "note": "The link works for one hour. If you didn’t ask for this, ignore this email: your password stays the same.",
+      "cta": "Choose a new password"
+    },
+    "verifyEmail": {
+      "subject": "Confirm your email for GERSTAY",
+      "heading": "Confirm your email",
+      "intro": "Hi {name}, welcome to GERSTAY! Please confirm this is your email address.",
+      "note": "The link works for 24 hours. If you didn’t create an account, ignore this email.",
+      "cta": "Confirm my email"
+    }
   },
   "Reviews": {
     "starLabel": {
@@ -1065,7 +1108,8 @@
       "tooEarly": "You can review this stay once it has ended.",
       "tooLate": "The review period for this stay has ended.",
       "alreadyReviewed": "You’ve already reviewed this stay.",
-      "invalid": "Please check your ratings and text."
+      "invalid": "Please check your ratings and text.",
+      "rateLimited": "Too many attempts. Please wait a minute and try again."
     },
     "you": "You",
     "ratedOutOf": "Rated {rating} out of 5",
@@ -1103,7 +1147,8 @@
       "invalid": "Please check what you wrote. For “Something else”, add a short explanation.",
       "alreadyReported": "This review has already been reported.",
       "notAllowed": "This booking can’t be marked as a no-show now.",
-      "reviewed": "The guest has already reviewed this stay."
+      "reviewed": "The guest has already reviewed this stay.",
+      "rateLimited": "Too many attempts. Please wait a minute and try again."
     },
     "thanks": "Thank you! Your review is live.",
     "thanksPending": "Thank you! Your review will go live once our team has checked it.",
@@ -1203,5 +1248,12 @@
     "reviewQueue": "Reviews to moderate",
     "platformRating": "Average rating {rating}",
     "platformRevenueTitle": "Platform revenue"
+  },
+  "ErrorPage": {
+    "title": "Something went wrong",
+    "body": "We couldn’t load this page. Please try again in a moment.",
+    "reference": "Reference:",
+    "retry": "Try again",
+    "home": "Back to home"
   }
 }
